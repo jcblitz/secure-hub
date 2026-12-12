@@ -1,0 +1,99 @@
+{
+  "version": 1,
+  "commit": "9a4b1c2",
+  "scope": ["src"],
+  "summary": {
+    "units": { "total": 2, "reviewed": 2, "carried": 0, "failed": 0 },
+    "findings": 3,
+    "by_severity": { "critical": 0, "high": 1, "medium": 1, "low": 1 }
+  },
+  "findings": [
+    {
+      "id": "unit-fixture-041",
+      "file": "src/session/token.ts",
+      "line": 27,
+      "category": "weak-jwt",
+      "cwe": "CWE-347",
+      "title": "Session JWT is signed with a hardcoded development secret",
+      "severity": "high",
+      "confidence": "high",
+      "attacker": "An attacker with a captured session token",
+      "path": "token.ts:27 signs with JWT_SECRET from config; the default is committed",
+      "missing_control": "A required, high-entropy secret at boot",
+      "impact": "Forged admin sessions",
+      "fix": "Require a 256-bit secret from the environment and fail closed when it is missing.",
+      "threat_model_refs": ["TM-04"],
+      "threat_model_conflict": false,
+      "holds_if": "",
+      "first_seen": "8f1c2d3",
+      "check": {
+        "verdict": "confirmed",
+        "reason": "The default is reachable in the production config path.",
+        "input_controller": "attacker",
+        "before": "captured token",
+        "gain": "forged admin session",
+        "preconditions": "none",
+        "would_need": "",
+        "would_give": ""
+      }
+    },
+    {
+      "id": "unit-fixture-042",
+      "file": "src/export/csv.ts",
+      "line": 51,
+      "category": "csv-injection",
+      "cwe": "CWE-1236",
+      "title": "CSV export does not neutralize formula prefixes",
+      "severity": "medium",
+      "confidence": "medium",
+      "attacker": "A tenant user who controls a cell value",
+      "path": "csv.ts:51 writes values verbatim",
+      "missing_control": "A leading quote or apostrophe for = + - @",
+      "impact": "Formula execution when an operator opens the export",
+      "fix": "Prefix formula characters and document the behavior.",
+      "threat_model_refs": [],
+      "threat_model_conflict": false,
+      "holds_if": "Operators open exports in a spreadsheet application",
+      "first_seen": "9a4b1c2",
+      "check": {
+        "verdict": "unclear",
+        "reason": "Impact depends on operator behavior."
+      }
+    },
+    {
+      "id": "unit-fixture-043",
+      "file": "src/admin/debug.ts",
+      "line": 12,
+      "category": "debug-endpoint",
+      "cwe": "CWE-489",
+      "title": "Debug endpoint is mounted when NODE_ENV is unset",
+      "severity": "low",
+      "confidence": "high",
+      "attacker": "An unauthenticated visitor",
+      "path": "debug.ts:12 mounts /debug unless NODE_ENV === 'production'",
+      "missing_control": "An explicit opt-in flag for the debug endpoint",
+      "impact": "Runtime diagnostics disclosure",
+      "fix": "Mount the endpoint only when DEBUG_ENDPOINT=1.",
+      "threat_model_refs": [],
+      "threat_model_conflict": false,
+      "holds_if": "",
+      "first_seen": "9a4b1c2",
+      "check": {
+        "verdict": "refuted",
+        "reason": "The deployment manifest sets NODE_ENV=production."
+      }
+    }
+  ],
+  "not_seen_again": [
+    {
+      "id": "unit-fixture-042",
+      "file": "src/export/csv.ts",
+      "line": 51,
+      "severity": "medium",
+      "title": "CSV export does not neutralize formula prefixes"
+    }
+  ],
+  "leads": [],
+  "open": [],
+  "notes": []
+}

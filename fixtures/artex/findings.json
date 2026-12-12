@@ -1,0 +1,50 @@
+[
+  {
+    "finding_id": 901,
+    "id": 1901,
+    "vulnclass": "SQL Injection",
+    "name": "Error-based SQL injection in the search API",
+    "severity": "high",
+    "status": "confirmed",
+    "verification_status": "unverified",
+    "summary": "The q parameter of /search is injectable.",
+    "report": "A boolean and error-based payload both returned database errors.",
+    "task_id": 42,
+    "assets": [
+      { "id": 11, "type": "url", "label": "https://shop.example.com/search?q=" }
+    ],
+    "traffic_count": 2,
+    "poe_level": 3
+  },
+  {
+    "finding_id": 902,
+    "id": 1902,
+    "vulnclass": "Default Credentials",
+    "name": "Default credentials on the admin console",
+    "severity": "high",
+    "status": "fixed",
+    "verification_status": "verified",
+    "summary": "The admin console accepted admin/admin.",
+    "verification_note": "Password rotated; retest passed.",
+    "task_id": 42,
+    "assets": [
+      { "id": 12, "type": "url", "label": "https://admin.example.com/" }
+    ],
+    "traffic_count": 0
+  },
+  {
+    "finding_id": 903,
+    "id": 1903,
+    "vulnclass": "Kerberoasting",
+    "name": "Kerberoasting of service account svc_sql",
+    "severity": "high",
+    "status": "pending",
+    "verification_status": "not_assessed",
+    "summary": "svc_sql has an SPN and a weak password.",
+    "task_id": 42,
+    "assets": [
+      { "id": 13, "type": "ip", "label": "10.20.30.5" }
+    ],
+    "traffic_count": 0
+  }
+]

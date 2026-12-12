@@ -1,0 +1,43 @@
+{
+  "name": "@secure-hub/hub",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run --exclude 'test/integration/**' --passWithNoTests",
+    "test:integration": "vitest run test/integration",
+    "db:migrate": "node scripts/migrate.mjs",
+    "db:seed": "tsx src/db/seed.ts",
+    "db:seed:demo": "tsx src/db/seed-demo.ts"
+  },
+  "dependencies": {
+    "@secure-hub/contracts": "*",
+    "clsx": "2.1.1",
+    "dotenv": "^17.2.0",
+    "drizzle-orm": "0.45.4",
+    "jose": "6.3.1",
+    "lucide-react": "1.91.0",
+    "next": "16.5.1",
+    "pg": "8.23.1",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "react-markdown": "10.1.0",
+    "remark-gfm": "4.0.1",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@tailwindcss/postcss": "4.3.5",
+    "@types/node": "^24.0.0",
+    "@types/pg": "8.23.1",
+    "@types/react": "^19.0.0",
+    "@types/react-dom": "^19.0.0",
+    "drizzle-kit": "0.31.11",
+    "tailwindcss": "4.3.5",
+    "tsx": "4.23.15",
+    "typescript": "5.9.3",
+    "vitest": "5.1.2"
+  }
+}

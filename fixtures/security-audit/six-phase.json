@@ -1,0 +1,170 @@
+[
+  {
+    "verdict": "confirmed",
+    "fingerprint": "fixture-sqli-search",
+    "title": "Error-based SQL injection in the site search API",
+    "description": "The q parameter is concatenated into a SQL query without parameterization.",
+    "root_cause": "src/api/search.ts builds SQL with string interpolation.",
+    "intended_behavior": "The q parameter is bound as a query parameter.",
+    "trace": [
+      {
+        "kind": "entrypoint",
+        "file": "src/api/search.ts",
+        "line": 18,
+        "scope": "GET /search",
+        "description": "q enters the handler from the query string"
+      },
+      {
+        "kind": "sink",
+        "file": "src/api/search.ts",
+        "line": 42,
+        "scope": "db.query",
+        "description": "q is interpolated into the SQL string"
+      }
+    ],
+    "evidence": [
+      {
+        "file": "src/api/search.ts",
+        "line": 42,
+        "description": "await db.query(`SELECT ... WHERE name LIKE '%${q}%'`)"
+      }
+    ],
+    "conditions": [
+      {
+        "kind": "authentication_level",
+        "description": "Anonymous visitor"
+      }
+    ],
+    "execution": {
+      "attacker_perspective": "Unauthenticated visitor",
+      "payloads": ["' OR 1=1--"],
+      "instructions": ["GET /search?q=%27%20OR%201%3D1--", "Observe all rows returned"],
+      "observed_result": "All products returned"
+    },
+    "remediation": {
+      "strategy": "Use a parameterized query.",
+      "code_changes": [
+        {
+          "file_name": "src/api/search.ts",
+          "fixed_code": "await db.query('... WHERE name LIKE $1', [`%${q}%`])"
+        }
+      ]
+    },
+    "severity": {
+      "likelihood": { "score": "high", "reason": "Public endpoint." },
+      "impact": { "score": "high", "reason": "Database disclosure." },
+      "overall_severity": "high"
+    },
+    "confidence": { "score": "high", "reason": "Reproduced against the demo deployment." }
+  },
+  {
+    "verdict": "confirmed",
+    "fingerprint": "fixture-idor-orders",
+    "title": "IDOR in order download",
+    "description": "The order id is used without checking tenant ownership.",
+    "root_cause": "downloadOrder() loads by primary key only.",
+    "intended_behavior": "The caller's tenant must own the order.",
+    "trace": [
+      {
+        "kind": "entrypoint",
+        "file": "src/api/orders/download.ts",
+        "line": 22,
+        "scope": "GET /orders/:id/download",
+        "description": "id comes from the path"
+      },
+      {
+        "kind": "sink",
+        "file": "src/api/orders/download.ts",
+        "line": 37,
+        "scope": "db.orders.findUnique",
+        "description": "findUnique({ where: { id } })"
+      }
+    ],
+    "evidence": [
+      {
+        "file": "src/api/orders/download.ts",
+        "line": 37,
+        "description": "No tenant predicate in the lookup"
+      }
+    ],
+    "conditions": [
+      {
+        "kind": "authentication_level",
+        "description": "Any authenticated tenant user"
+      }
+    ],
+    "execution": {
+      "attacker_perspective": "Authenticated tenant user",
+      "payloads": ["/orders/1042/download"],
+      "instructions": ["Replace the id with another tenant's order id", "Receive the PDF"],
+      "observed_result": "Another tenant's invoice PDF is returned"
+    },
+    "remediation": {
+      "strategy": "Scope the lookup by the caller's tenant.",
+      "code_changes": [
+        {
+          "file_name": "src/api/orders/download.ts",
+          "fixed_code": "findFirst({ where: { id, tenantId: caller.tenantId } })"
+        }
+      ]
+    },
+    "severity": {
+      "likelihood": { "score": "high", "reason": "Sequential ids." },
+      "impact": { "score": "high", "reason": "Cross-tenant disclosure." },
+      "overall_severity": "high"
+    },
+    "confidence": { "score": "high", "reason": "Reproduced with two tenants." }
+  },
+  {
+    "verdict": "needs_validation",
+    "fingerprint": "fixture-open-redirect",
+    "title": "Open redirect on the login return parameter",
+    "description": "The return parameter is used without a host allowlist.",
+    "claimed_root_cause": "src/auth/login.ts redirects to req.query.return without validation.",
+    "trace": [
+      {
+        "kind": "sink",
+        "file": "src/auth/login.ts",
+        "line": 64,
+        "scope": "res.redirect",
+        "description": "redirect(req.query.return)"
+      }
+    ],
+    "evidence": [
+      {
+        "file": "src/auth/login.ts",
+        "line": 64,
+        "description": "Return parameter reaches res.redirect"
+      }
+    ],
+    "blockers": ["Cannot reach the authenticated login flow in the sandbox"],
+    "validation_plan": {
+      "local": "Start the app and complete a login with return=https://example.com",
+      "deployment": "Repeat against staging"
+    }
+  },
+  {
+    "verdict": "rejected",
+    "fingerprint": "fixture-reflected-xss",
+    "title": "Reflected XSS in the search page",
+    "description": "The q parameter appeared in the HTML response.",
+    "claimed_root_cause": "The search page embeds q without escaping.",
+    "trace": [
+      {
+        "kind": "sink",
+        "file": "src/pages/search.tsx",
+        "line": 31,
+        "scope": "render",
+        "description": "q is rendered"
+      }
+    ],
+    "evidence": [
+      {
+        "file": "src/pages/search.tsx",
+        "line": 31,
+        "description": "Framework escaping is applied"
+      }
+    ],
+    "reason": "The framework escapes the value; the payload was rendered inert."
+  }
+]

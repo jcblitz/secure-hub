@@ -1,0 +1,25 @@
+{
+  "name": "secure-hub",
+  "private": true,
+  "version": "0.1.0",
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "scripts": {
+    "dev": "npm run dev -w @secure-hub/hub",
+    "build": "npm run build -w @secure-hub/hub",
+    "start": "npm run start -w @secure-hub/hub",
+    "typecheck": "npm run typecheck --workspaces --if-present",
+    "test": "npm run test --workspaces --if-present",
+    "test:integration": "npm run test:integration -w @secure-hub/hub",
+    "test:e2e": "playwright test",
+    "db:migrate": "npm run db:migrate -w @secure-hub/hub",
+    "db:seed": "npm run db:seed -w @secure-hub/hub",
+    "db:seed:demo": "npm run db:seed:demo -w @secure-hub/hub"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.66.0",
+    "typescript": "5.9.3"
+  }
+}
