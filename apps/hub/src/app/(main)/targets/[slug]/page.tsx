@@ -1,13 +1,14 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowLeft, ExternalLink, GitBranch } from "lucide-react";
-import { getTarget, listRuns } from "@/lib/catalog/service";
+import { getCampaignOptions, getTarget, listRuns } from "@/lib/catalog/service";
 import { getFindingStats, listFindings } from "@/lib/findings/service";
 import { filtersFromSearchParams } from "@/lib/findings/filters";
 import { ApiError } from "@/lib/http";
 import { searchParamsFromRecord } from "@/lib/url";
 import { Badge, Card, EmptyState, KeyValue, PageHeader, SectionTitle, StatCard, buttonClass } from "@/components/ui";
 import { FindingsTable } from "@/components/findings-table";
+import { ImportFindings } from "@/components/import-findings";
 import { LabelsEditor } from "@/components/labels-editor";
 import { formatDate, formatRelative } from "@/lib/format";
 
@@ -36,10 +37,11 @@ export default async function TargetDetailPage({
   filters.target = slug;
   filters.campaign = campaign;
   filters.pageSize = 20;
-  const [result, stats, runs] = await Promise.all([
+  const [result, stats, runs, campaignOptions] = await Promise.all([
     listFindings(filters),
     getFindingStats({ target: slug, campaign }),
     listRuns({ target: slug, campaign, pageSize: 10 }),
+    getCampaignOptions(),
   ]);
   const totals = stats ?? {
     total: 0,
@@ -145,6 +147,8 @@ export default async function TargetDetailPage({
         </div>
 
         <div className="space-y-4">
+          <ImportFindings targetSlug={slug} campaigns={campaignOptions} defaultCampaign={campaign} />
+
           <Card className="p-4">
             <SectionTitle>Labels</SectionTitle>
             <div className="mt-3">

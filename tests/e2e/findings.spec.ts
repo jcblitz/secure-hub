@@ -36,4 +36,28 @@ test.describe("secure-hub UI", () => {
       page.getByText("Fastjson deserialization remote command execution"),
     ).toHaveCount(0);
   });
+
+  test("imports security-audit output from the target screen", async ({ page }) => {
+    const slug = `e2e-import-${Date.now()}`;
+
+    await page.goto("/targets");
+    await page.getByPlaceholder("slug (e.g. shop.acme.com)").fill(slug);
+    await page.getByPlaceholder("Display name").fill("E2E Import Target");
+    await page.getByRole("button", { name: "Add" }).click();
+    await expect(page.getByRole("link", { name: slug, exact: true })).toBeVisible();
+
+    await page.getByRole("link", { name: slug, exact: true }).click();
+    await expect(page.getByRole("heading", { name: "Import findings" })).toBeVisible();
+
+    await page.locator('input[type="file"]').setInputFiles([
+      "fixtures/security-audit/six-phase.json",
+      "fixtures/sarif/audit.sarif",
+    ]);
+    await page.getByRole("button", { name: "Import findings" }).click();
+    await expect(page.getByText(/Imported six-phase\.json/)).toBeVisible({ timeout: 15_000 });
+
+    await page.getByRole("link", { name: "View run" }).click();
+    await expect(page.getByText("Uploaded artifacts")).toBeVisible();
+    await expect(page.getByText("audit.sarif")).toBeVisible();
+  });
 });

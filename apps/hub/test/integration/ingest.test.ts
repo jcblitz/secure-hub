@@ -6,8 +6,9 @@ import pg from "pg";
 import { eq } from "drizzle-orm";
 import { IngestEnvelopeSchema, type IngestEnvelopeInput } from "@secure-hub/contracts";
 import { getDb, getPool } from "@/db/client";
-import { findingEvents, findings } from "@/db/schema";
+import { findingEvents, findings, runArtifacts } from "@/db/schema";
 import { ingestEnvelope } from "@/lib/ingest/service";
+import { importTargetFiles, type UploadedFile } from "@/lib/ingest/upload";
 import { recordVerification } from "@/lib/findings/service";
 import type { Actor } from "@/lib/auth/api";
 
@@ -221,5 +222,179 @@ describe("ingest lifecycle", () => {
         actor,
       ),
     ).rejects.toMatchObject({ status: 400, code: "campaign_not_found" });
+  });
+
+  it("imports findings.json from the target upload and stores associated files as artifacts", async () => {
+    const sixPhase = [
+      {
+        verdict: "confirmed",
+        fingerprint: "import-sqli",
+        title: "Imported SQL injection",
+        description: "A finding uploaded from the target screen.",
+        severity: { overall_severity: "high" },
+        confidence: { score: "high" },
+      },
+    ];
+    const sarif = {
+      version: "2.1.0",
+      runs: [
+        {
+          tool: { driver: { name: "Semgrep" } },
+          results: [
+            {
+              ruleId: "rule-1",
+              level: "warning",
+              message: { text: "Associated SARIF finding" },
+              locations: [{ physicalLocation: { artifactLocation: { uri: "src/x.js" } } }],
+            },
+          ],
+        },
+      ],
+    };
+    const files: UploadedFile[] = [
+      {
+        filename: "findings.json",
+        contentType: "application/json",
+        size: 0,
+        text: JSON.stringify(sixPhase),
+      },
+      {
+        filename: "audit.sarif",
+        contentType: "application/json",
+        size: 0,
+        text: JSON.stringify(sarif),
+      },
+      {
+        filename: "FINAL-REPORT.md",
+        contentType: "text/markdown",
+        size: 0,
+        text: "# Final report\n\nThe audit is complete.",
+      },
+      {
+        filename: "baseline.json",
+        contentType: "application/json",
+        size: 0,
+        text: JSON.stringify({ baseline: true }),
+      },
+    ];
+
+    const result = await importTargetFiles(
+      {
+        targetSlug: "integration-target",
+        campaign: "main",
+        sourceRef: "git:upload",
+        files,
+      },
+      actor,
+    );
+
+    expect(result.primaryFilename).toBe("findings.json");
+    expect(result.counts.created).toBeGreaterThanOrEqual(1);
+    expect(result.artifacts).toHaveLength(4);
+
+    const artifacts = await getDb()
+      .select()
+      .from(runArtifacts)
+      .where(eq(runArtifacts.runId, result.runId))
+      .orderBy(runArtifacts.createdAt);
+    expect(artifacts).toHaveLength(4);
+    const kinds = artifacts.map((artifact) => artifact.kind).sort();
+    expect(kinds).toEqual(["baseline", "findings", "report", "sarif"]);
+    expect(artifacts.find((artifact) => artifact.filename === "FINAL-REPORT.md")?.content).toContain(
+      "The audit is complete.",
+    );
+
+    const imported = await getDb()
+      .select()
+      .from(findings)
+      .where(eq(findings.sourceFingerprint, "import-sqli"));
+    expect(imported).toHaveLength(1);
+    expect(imported[0]?.tool).toBe("security-audit-skill");
+  });
+
+  it("treats an empty findings.json as a complete clean run", async () => {
+    const result = await importTargetFiles(
+      {
+        targetSlug: "integration-target",
+        campaign: "main",
+        files: [
+          { filename: "findings.json", contentType: "application/json", size: 0, text: "[]" },
+          {
+            filename: "FINAL-REPORT.md",
+            contentType: "text/markdown",
+            size: 0,
+            text: "# Clean audit\n\nNo findings.",
+          },
+        ],
+      },
+      actor,
+    );
+
+    expect(result.primaryFilename).toBe("findings.json");
+    expect(result.counts.notDetected).toBeGreaterThanOrEqual(1);
+
+    const imported = await getDb()
+      .select()
+      .from(findings)
+      .where(eq(findings.sourceFingerprint, "import-sqli"));
+    expect(imported[0]?.detectionState).toBe("not_detected");
+  });
+
+  it("rejects uploads without a findings file or with invalid findings JSON", async () => {
+    await expect(
+      importTargetFiles(
+        {
+          targetSlug: "integration-target",
+          campaign: "main",
+          files: [
+            { filename: "FINAL-REPORT.md", contentType: "text/markdown", size: 0, text: "# report" },
+          ],
+        },
+        actor,
+      ),
+    ).rejects.toMatchObject({ status: 400, code: "no_findings" });
+
+    await expect(
+      importTargetFiles(
+        {
+          targetSlug: "integration-target",
+          campaign: "main",
+          files: [
+            { filename: "findings.json", contentType: "application/json", size: 0, text: "{not json" },
+          ],
+        },
+        actor,
+      ),
+    ).rejects.toMatchObject({ status: 400, code: "invalid_findings" });
+
+    await expect(
+      importTargetFiles(
+        {
+          targetSlug: "integration-target",
+          campaign: "main",
+          files: [
+            { filename: "payload.exe", contentType: "application/octet-stream", size: 0, text: "MZ" },
+          ],
+        },
+        actor,
+      ),
+    ).rejects.toMatchObject({ status: 400, code: "unsupported_file" });
+
+    const sixPhase = JSON.stringify([
+      { verdict: "confirmed", fingerprint: "dupe-1", title: "One", description: "x" },
+    ]);
+    await expect(
+      importTargetFiles(
+        {
+          targetSlug: "integration-target",
+          campaign: "main",
+          files: [
+            { filename: "findings.json", contentType: "application/json", size: 0, text: sixPhase },
+            { filename: "other-findings.json", contentType: "application/json", size: 0, text: sixPhase },
+          ],
+        },
+        actor,
+      ),
+    ).rejects.toMatchObject({ status: 400, code: "multiple_findings" });
   });
 });

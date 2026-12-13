@@ -1,11 +1,11 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ArrowLeft } from "lucide-react";
+import { ArrowLeft, Download } from "lucide-react";
 import { getRun } from "@/lib/catalog/service";
 import { ApiError } from "@/lib/http";
 import { Badge, Card, KeyValue, PageHeader, SectionTitle, StatCard } from "@/components/ui";
 import { SeverityBadge, StatusBadge } from "@/components/ui";
-import { formatDate } from "@/lib/format";
+import { formatBytes, formatDate } from "@/lib/format";
 
 export const dynamic = "force-dynamic";
 
@@ -118,6 +118,32 @@ export default async function RunDetailPage({ params }: { params: Promise<{ id: 
               <KeyValue label="Completed">{formatDate(run.completedAt)}</KeyValue>
               <KeyValue label="Created">{formatDate(run.createdAt)}</KeyValue>
             </div>
+          </Card>
+
+          <Card className="p-4">
+            <SectionTitle>Uploaded artifacts</SectionTitle>
+            {run.artifacts.length ? (
+              <div className="mt-2 divide-y divide-line">
+                {run.artifacts.map((artifact) => (
+                  <div key={artifact.id} className="flex items-center justify-between gap-2 py-2">
+                    <a
+                      href={`/api/v1/runs/${run.id}/artifacts/${artifact.id}`}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="min-w-0 text-sm hover:text-accent"
+                    >
+                      <span className="block truncate">{artifact.filename}</span>
+                      <span className="text-[10px] text-faint">
+                        {artifact.kind} · {formatBytes(artifact.size)}
+                      </span>
+                    </a>
+                    <Download size={14} className="shrink-0 text-faint" />
+                  </div>
+                ))}
+              </div>
+            ) : (
+              <p className="mt-2 text-xs text-faint">No artifacts attached to this run.</p>
+            )}
           </Card>
 
           <Card className="p-4">
