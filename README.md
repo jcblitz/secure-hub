@@ -23,6 +23,8 @@ checkouts as read-only references for formats and status semantics.
   (`not_assessed`, `unverified`, `verified`, `blocked`, `failed`).
 - **Probable duplicate links.** When two tools report the same defect, the hub suggests a
   cross-tool link. Records stay separate; a human or agent accepts or dismisses the suggestion.
+- **Target-screen import.** Upload `findings.json` from a target page and attach the audit's
+  report, SARIF, baseline and coverage files to the resulting run.
 - **Agent ready.** REST endpoints, a CLI, and copy-paste remediation / verification prompts with a
   stable finding handle.
 
@@ -200,8 +202,10 @@ version.
 - **Finding detail** — evidence, attack path, reproduction, remediation, severity rationale,
   activity timeline, run history, verification history, probable duplicates, status/verification
   controls, and copy-prompt buttons.
-- **Targets** — labels, per-campaign counts, recent runs, findings.
-- **Campaigns**, **Runs**, **Labels**, **Settings** (API tokens, ARTEX base URL).
+- **Targets** — labels, per-campaign counts, recent runs, findings, and an **Import findings**
+  card that accepts `findings.json` plus associated report/SARIF/baseline/coverage files.
+- **Campaigns**, **Runs**, **Labels**, **Settings** (API tokens, ARTEX base URL). Run detail shows
+  the uploaded artifacts with download links.
 
 ## REST API
 
@@ -211,6 +215,8 @@ session cookie.
 | Method | Path | Purpose |
 | --- | --- | --- |
 | POST | `/ingest/runs` | Ingest a canonical run envelope |
+| POST | `/targets/:slug/import` | Upload findings + associated artifacts from the target screen |
+| GET | `/runs/:id/artifacts/:artifactId` | Download an uploaded run artifact |
 | GET | `/findings` | List/filter findings |
 | GET | `/findings/stats` | Stat-card counts |
 | GET | `/findings/:id` | Detail + agent context |
@@ -261,9 +267,10 @@ The integration suite creates `securehub_test`, resets its schema, and exercises
 reconciliation, regression reopening, campaign isolation and campaign validation.
 
 The Playwright suite uses the installed Google Chrome by default (`E2E_CHANNEL` overrides), signs in
-with `E2E_EMAIL` / `E2E_PASSWORD`, opens a finding, and checks campaign isolation. Load the demo
-data first (`npm run db:seed:demo`) and keep the hub running at `E2E_BASE_URL` (default
-`http://localhost:3000`).
+with `E2E_EMAIL` / `E2E_PASSWORD`, opens a finding, checks campaign isolation, and imports
+`findings.json` + SARIF from a target page. Load the demo data first (`npm run db:seed:demo`) and
+keep the hub running at `E2E_BASE_URL` (default `http://localhost:3000`). The import test creates a
+throwaway `e2e-import-*` target; delete it from the database if you do not want test data.
 
 ## Security notes
 

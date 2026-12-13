@@ -74,10 +74,13 @@ export async function readJsonInput(file: string): Promise<unknown> {
   }
 }
 
-function parseAuditFile(data: unknown, tool: string | undefined): AdapterResult {
+export function parseAuditFile(data: unknown, tool: string | undefined): AdapterResult {
   const shape = detectShape(data);
   if (tool === "six-phase" || shape === "six-phase") return parseSixPhase(data);
   if (tool === "unit-review" || shape === "unit-review") return parseUnitReview(data);
+  // A clean six-phase audit is an empty array; it must still create a complete
+  // run so findings missing from this audit are reconciled.
+  if (shape === "unknown" && Array.isArray(data) && data.length === 0) return parseSixPhase(data);
   throw new UsageError(
     `Unrecognized security-audit output (detected: ${shape}). Expected six-phase findings.json or unit-review findings.json; use --tool to force a workflow.`,
   );

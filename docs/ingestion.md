@@ -7,6 +7,33 @@ scope. The server stores raw occurrences for provenance but never parses tool fi
 A machine-readable JSON Schema for the envelope is available at
 `GET /api/v1/schema/ingest` (public), generated from the shared zod contract.
 
+## Uploading from the target screen
+
+The target detail page has an **Import findings** card. It uploads one findings file plus any
+associated audit output and creates a normal run, so re-imports, reconciliation, campaigns and
+status rules are identical to the CLI path.
+
+- **Primary findings file** (one per import):
+  - `findings.json` from the six-phase workflow
+  - `findings.json` from the unit-review workflow
+  - a SARIF 2.1.0 file if no `findings.json` is present
+  - an ARTEX JSON export if neither is present
+- **Associated artifacts** (anything else in the same upload):
+  - `FINAL-REPORT.md`, `REPORT.md`, `FINDINGS-DETAIL.md`, `NEEDS-VALIDATION.md` → `report`
+  - `baseline.json` → `baseline`
+  - `coverage-ledger.json` → `coverage`
+  - additional `.sarif` files → `sarif`
+  - other `.json`/text files → `other`
+
+The primary file is parsed with the same shared adapters as the CLI. Every uploaded file is stored
+in `run_artifacts` with its name, content type, size and kind, and appears on the run detail page
+(`GET /api/v1/runs/:id/artifacts/:artifactId`).
+
+Limits: `.json`, `.sarif`, `.md`, `.markdown` and `.txt` only; 10 MB per file, 25 MB per upload,
+30 MB per request. Two files that both look like primary findings are rejected; import one run at a
+time and attach the rest as artifacts. Upload validation runs before ingestion, so a rejected
+upload does not create a run.
+
 ## Canonical envelope
 
 ```json

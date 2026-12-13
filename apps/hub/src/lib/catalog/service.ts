@@ -7,6 +7,7 @@ import {
   findingOccurrences,
   findings,
   labels,
+  runArtifacts,
   runs,
   targetLabels,
   targets,
@@ -393,11 +394,25 @@ export async function getRun(id: string) {
     .orderBy(desc(findings.severity))
     .limit(2000);
 
+  const artifacts = await db
+    .select({
+      id: runArtifacts.id,
+      filename: runArtifacts.filename,
+      contentType: runArtifacts.contentType,
+      size: runArtifacts.size,
+      kind: runArtifacts.kind,
+      createdAt: runArtifacts.createdAt,
+    })
+    .from(runArtifacts)
+    .where(eq(runArtifacts.runId, id))
+    .orderBy(asc(runArtifacts.createdAt));
+
   return {
     ...row.run,
     target: row.target,
     campaign: row.campaign,
     findings: occurrences,
+    artifacts,
   };
 }
 
