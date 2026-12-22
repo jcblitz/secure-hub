@@ -35,6 +35,9 @@ export function verificationPlan(finding: FindingDetail): string {
   if (tool === "artex") {
     return `Re-run an ARTEX task or start a finding retest against ${assetList(finding)}. Confirm the original request/payload is no longer exploitable and that the finding is not re-reported.`;
   }
+  if (tool === "aikido") {
+    return `Re-export issues from Aikido and confirm issue ${fingerprint} is no longer reported for ${assetList(finding)}. Where the issue is a dependency vulnerability, confirm the affected package is upgraded beyond the vulnerable version.`;
+  }
   if (tool.startsWith("sarif:")) {
     const driver = tool.slice("sarif:".length);
     return `Re-run ${driver} with the same ruleset and configuration. Confirm the rule no longer reports ${finding.location?.file ?? "the recorded location"}.`;

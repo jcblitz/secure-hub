@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 import {
   IngestEnvelopeSchema,
   detectShape,
+  parseAikido,
   parseArtex,
   parseSarif,
   parseSecurityAudit,
@@ -90,7 +91,7 @@ function findPrimaryFindings(files: UploadedFile[]): Candidate {
         throw new ApiError(
           400,
           "invalid_findings",
-          `${safeFilename(file.filename)} is not valid JSON. Upload the findings.json produced by security-audit-skill.`,
+          `${safeFilename(file.filename)} is not valid JSON. Upload a findings.json or an Aikido export JSON file.`,
         );
       }
       continue;
@@ -102,6 +103,8 @@ function findPrimaryFindings(files: UploadedFile[]): Candidate {
       candidates.push({ file, result: parseSarif(data), rank: 1, shape });
     } else if (shape === "artex") {
       candidates.push({ file, result: parseArtex(data), rank: 2, shape });
+    } else if (shape === "aikido") {
+      candidates.push({ file, result: parseAikido(data), rank: 2, shape });
     } else if (
       shape === "unknown" &&
       Array.isArray(data) &&
@@ -118,7 +121,7 @@ function findPrimaryFindings(files: UploadedFile[]): Candidate {
     throw new ApiError(
       400,
       "no_findings",
-      "No findings file was recognized. Upload findings.json from security-audit-skill, or a SARIF/ARTEX JSON file.",
+      "No findings file was recognized. Upload findings.json from security-audit-skill, or a SARIF, ARTEX or Aikido JSON file.",
     );
   }
 

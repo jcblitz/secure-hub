@@ -4,12 +4,26 @@ import { parseSixPhase } from "./six-phase";
 import { parseUnitReview } from "./unit-review";
 import { parseSarif } from "./sarif";
 import { parseArtex } from "./artex";
+import { parseAikido } from "./aikido";
+
+function looksLikeAikidoIssue(first: Record<string, unknown>): boolean {
+  if (
+    "rule_id" in first &&
+    ("affected_file" in first || "affected_package" in first || "attack_surface" in first || "severity" in first)
+  ) {
+    return true;
+  }
+  if ("attack_surface" in first && "severity" in first && "status" in first) return true;
+  if ("rule" in first && "severity" in first && "status" in first) return true;
+  return "group_id" in first && "rule" in first && "severity" in first;
+}
 
 export function detectShape(data: unknown): DetectedShape {
   if (Array.isArray(data)) {
     const first = asRecord(data[0]);
     if (!first) return "unknown";
     if ("verdict" in first && "fingerprint" in first) return "six-phase";
+    if (looksLikeAikidoIssue(first)) return "aikido";
     if ("vulnclass" in first || ("status" in first && "severity" in first && "summary" in first)) return "artex";
     if ("title" in first && "severity" in first) return "canonical";
     return "unknown";
@@ -24,11 +38,17 @@ export function detectShape(data: unknown): DetectedShape {
     if (summary?.units) return "unit-review";
     if (root.target && root.run) return "canonical";
     const first = asRecord(root.findings[0]);
+    if (first && looksLikeAikidoIssue(first)) return "aikido";
     if (first && ("vulnclass" in first || ("status" in first && "severity" in first && "summary" in first))) return "artex";
     if (first && "title" in first) return "canonical";
   }
+  if (Array.isArray(root.issues)) {
+    const first = asRecord(root.issues[0]);
+    if (first && looksLikeAikidoIssue(first)) return "aikido";
+  }
   if (Array.isArray(root.items)) {
     const first = asRecord(root.items[0]);
+    if (first && looksLikeAikidoIssue(first)) return "aikido";
     if (first && ("vulnclass" in first || ("status" in first && "severity" in first && "summary" in first))) return "artex";
   }
   return "unknown";
@@ -52,9 +72,11 @@ export function parseAuto(data: unknown, options: AdapterOptions = {}): AdapterR
       return parseSarif(data, options);
     case "artex":
       return parseArtex(data, options);
+    case "aikido":
+      return parseAikido(data, options);
     default:
       throw new Error(
-        `Unrecognized findings format (detected: ${shape}). Use --tool to choose six-phase, unit-review, sarif, artex or canonical.`,
+        `Unrecognized findings format (detected: ${shape}). Use --tool to choose six-phase, unit-review, sarif, artex, aikido or canonical.`,
       );
   }
 }

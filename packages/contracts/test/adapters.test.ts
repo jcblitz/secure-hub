@@ -1,9 +1,11 @@
 import { describe, expect, it } from "vitest";
+import { readFileSync } from "node:fs";
 import { parseSixPhase } from "../src/adapters/six-phase";
 import { parseUnitReview } from "../src/adapters/unit-review";
 import { parseSarif } from "../src/adapters/sarif";
 import { parseArtex } from "../src/adapters/artex";
-import { detectShape } from "../src/adapters/detect";
+import { parseAikido } from "../src/adapters/aikido";
+import { detectShape, parseAuto } from "../src/adapters/detect";
 
 describe("security-audit six-phase adapter", () => {
   const data = [
@@ -224,5 +226,69 @@ describe("ARTEX adapter", () => {
   it("maps the verification false_positive value onto the status", () => {
     const result = parseArtex([{ ...base, status: "pending", verification_status: "false_positive" }]);
     expect(result.findings[0]).toMatchObject({ status_hint: "false_positive", verification_hint: "not_assessed" });
+  });
+});
+
+describe("Aikido adapter", () => {
+  const fixture = JSON.parse(
+    readFileSync(new URL("../../../fixtures/aikido/findings.json", import.meta.url), "utf8"),
+  ) as unknown[];
+
+  it("maps an Aikido 'Export all issues' payload", () => {
+    const result = parseAikido(fixture);
+    expect(result.tool).toBe("aikido");
+    expect(result.runStatus).toBe("complete");
+    expect(result.findings).toHaveLength(1);
+    expect(result.findings[0]).toMatchObject({
+      source_id: "1",
+      source_fingerprint: "aikido:1",
+      title: "SQL injection",
+      category: "SQL injection",
+      severity: "critical",
+      status_hint: "open",
+      verification_hint: "not_assessed",
+      cwe: ["CWE-89"],
+      location: { kind: "source", file: "index.php", line: 68 },
+    });
+    expect(result.findings[0]?.evidence).toMatchObject({
+      rule_id: "aik_cloud_aws_001",
+      affected_package: "minimist",
+      installed_version: "4.2.0",
+      patched_versions: ["4.2.1", "5.0.0"],
+      exploitability: "actively_exploited",
+    });
+    expect(result.findings[0]?.remediation?.strategy).toContain("4.2.1");
+    expect(detectShape(fixture)).toBe("aikido");
+    expect(parseAuto(fixture).tool).toBe("aikido");
+  });
+
+  it("maps Aikido statuses and timestamps", () => {
+    const base = {
+      id: 2,
+      rule: "Outdated dependency",
+      rule_id: "aik_dep_001",
+      severity: "high",
+      status: "open",
+    };
+    expect(parseAikido([{ ...base, ignored_at: 1700000000 }]).findings[0]?.status_hint).toBe("ignored");
+    expect(parseAikido([{ ...base, ignored_by: "user" }]).findings[0]?.status_hint).toBe("open");
+    expect(parseAikido([{ ...base, status: "false_positive" }]).findings[0]?.status_hint).toBe("false_positive");
+    expect(parseAikido([{ ...base, status: "closed" }]).findings[0]?.status_hint).toBe("resolved");
+    expect(parseAikido([{ ...base, status: "ignored" }]).findings[0]?.status_hint).toBe("ignored");
+  });
+
+  it("derives severity from severity_score when the label is missing", () => {
+    const result = parseAikido([
+      { id: 3, rule: "RCE", rule_id: "r1", status: "open", severity_score: 95 },
+      { id: 4, rule: "Info", rule_id: "r2", status: "open", severity_score: 0 },
+    ]);
+    expect(result.findings[0]?.severity).toBe("critical");
+    expect(result.findings[1]?.severity).toBe("info");
+  });
+
+  it("accepts an object wrapper with an issues array", () => {
+    const result = parseAikido({ issues: fixture });
+    expect(result.findings).toHaveLength(1);
+    expect(detectShape({ issues: fixture })).toBe("aikido");
   });
 });

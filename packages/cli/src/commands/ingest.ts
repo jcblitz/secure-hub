@@ -1,6 +1,7 @@
 import { Command } from "commander";
 import { addConnectionOptions } from "../options";
-import { ingestArtex, ingestAuditFiles, ingestCanonical, ingestSarifFiles } from "../ingest";
+import { UsageError } from "../errors";
+import { ingestAikidoFiles, ingestArtex, ingestAuditFiles, ingestCanonical, ingestSarifFiles } from "../ingest";
 
 function targetOptions(command: Command, required = true): Command {
   const withTarget = required
@@ -43,6 +44,20 @@ const sarif = addConnectionOptions(
   await ingestSarifFiles(files, options);
 });
 
+const aikido = addConnectionOptions(
+  targetOptions(
+    new Command("aikido")
+      .description("Ingest an Aikido 'Export all issues' JSON file")
+      .argument("[file...]", "Aikido export JSON file(s); use - for stdin")
+      .option("--export <file>", "read an Aikido JSON export file"),
+  ),
+).action(async (files: string[], options) => {
+  const inputs = [...(files ?? [])];
+  if (options.export) inputs.push(options.export);
+  if (!inputs.length) throw new UsageError("Provide an Aikido export file");
+  await ingestAikidoFiles(inputs, options);
+});
+
 const artex = addConnectionOptions(
   targetOptions(
     new Command("artex")
@@ -79,5 +94,6 @@ export const ingestCommand = new Command("ingest")
   .description("Ingest findings from security tools")
   .addCommand(audit)
   .addCommand(sarif)
+  .addCommand(aikido)
   .addCommand(artex)
   .addCommand(canonical);

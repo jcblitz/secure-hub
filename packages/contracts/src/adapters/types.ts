@@ -22,4 +22,4 @@ export interface ToolAdapter {
   parse(data: unknown, options?: AdapterOptions): AdapterResult;
 }
 
-export type DetectedShape = "six-phase" | "unit-review" | "sarif" | "artex" | "canonical" | "unknown";
+export type DetectedShape = "six-phase" | "unit-review" | "sarif" | "artex" | "aikido" | "canonical" | "unknown";

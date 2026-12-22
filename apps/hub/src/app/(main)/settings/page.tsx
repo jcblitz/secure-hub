@@ -79,6 +79,13 @@ export default async function SettingsPage() {
   --artex-token "$ARTEX_TOKEN"`}
                 </pre>
               </div>
+              <div>
+                <p className="font-medium text-ink">Aikido</p>
+                <pre className="mt-1 overflow-x-auto rounded-lg bg-[#0f172a] p-3 font-mono text-[11px] leading-5 text-slate-200">
+{`secure-hub ingest aikido aikido-findings.json \\
+  --target acme-billing-api`}
+                </pre>
+              </div>
               <p className="text-muted">
                 The same operations are available over REST at{" "}
                 <code className="rounded bg-canvas px-1">POST /api/v1/ingest/runs</code>.

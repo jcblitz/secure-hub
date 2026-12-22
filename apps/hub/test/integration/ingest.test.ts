@@ -340,6 +340,34 @@ describe("ingest lifecycle", () => {
     expect(imported[0]?.detectionState).toBe("not_detected");
   });
 
+  it("imports an Aikido export from the target upload", async () => {
+    const aikido = await readFile(new URL("../../../../fixtures/aikido/findings.json", import.meta.url), "utf8");
+    const result = await importTargetFiles(
+      {
+        targetSlug: "integration-target",
+        campaign: "main",
+        files: [
+          {
+            filename: "aikido-findings.json",
+            contentType: "application/json",
+            size: 0,
+            text: aikido,
+          },
+        ],
+      },
+      actor,
+    );
+
+    expect(result.primaryFilename).toBe("aikido-findings.json");
+    const imported = await getDb()
+      .select()
+      .from(findings)
+      .where(eq(findings.sourceFingerprint, "aikido:1"));
+    expect(imported).toHaveLength(1);
+    expect(imported[0]?.tool).toBe("aikido");
+    expect(imported[0]?.severity).toBe("critical");
+  });
+
   it("rejects uploads without a findings file or with invalid findings JSON", async () => {
     await expect(
       importTargetFiles(

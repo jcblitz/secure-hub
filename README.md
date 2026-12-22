@@ -1,10 +1,10 @@
 # Secure Hub
 
 A centralized security findings and remediation hub. It ingests results from source audits
-([security-audit-skill](https://github.com/cloudflare/security-audit-skill)) and infrastructure
-pentests ([ARTEX](https://github.com/BaaRai/ARTEX)) — plus any tool that can emit the canonical
-envelope — into one stateful Postgres store, then exposes them through a web UI, a REST API, and a
-CLI that agents can use to remediate and verify findings.
+([security-audit-skill](https://github.com/cloudflare/security-audit-skill)),
+infrastructure pentests ([ARTEX](https://github.com/BaaRai/ARTEX)), Aikido exports — plus any tool
+that can emit the canonical envelope — into one stateful Postgres store, then exposes them through
+a web UI, a REST API, and a CLI that agents can use to remediate and verify findings.
 
 This project lives in `secure-hub/` and treats the sibling `ARTEX` and `security-audit-skill`
 checkouts as read-only references for formats and status semantics.
@@ -134,6 +134,18 @@ secure-hub ingest sarif audit.sarif --target acme-billing-api
 The tool key is `sarif:<driver>` (for example `sarif:semgrep`) so different scanners do not
 reconcile each other's findings.
 
+### Ingest Aikido
+
+Import the JSON file from Aikido's **Export all issues** action:
+
+```bash
+secure-hub ingest aikido aikido-findings.json --target acme-billing-api --create-target --target-kind repo
+```
+
+Aikido exports are complete snapshots of the issues in the export, so missing findings are
+reconciled by default. Pass `--partial` when importing an incomplete export. The same file can be
+uploaded from the target screen's **Import findings** card.
+
 ### Query and update
 
 ```bash
@@ -157,8 +169,10 @@ curl -sS -X POST http://localhost:3000/api/v1/ingest/runs \
   --data @envelope.json
 ```
 
-See [docs/ingestion.md](docs/ingestion.md) for the envelope and adapter mappings, and
-[docs/agent-workflow.md](docs/agent-workflow.md) for an end-to-end remediation loop.
+See [docs/ingestion.md](docs/ingestion.md) for the envelope and adapter mappings,
+[docs/agent-workflow.md](docs/agent-workflow.md) for an end-to-end remediation loop, and
+[docs/ai-harness.md](docs/ai-harness.md) for the proposed AI harness and agent task runtime
+design.
 
 ## Core semantics
 
@@ -170,6 +184,7 @@ A finding is unique per `(target, campaign, tool, identity_hash)`.
 - SARIF uses `partialFingerprints` when present.
 - ARTEX findings get a computed fingerprint from vulnclass, sorted assets, parameter and name,
   because ARTEX finding ids are per-task.
+- Aikido findings use the exported issue id, so repeated exports update the same finding.
 - Fallbacks hash normalized location, category and title. Line numbers and timestamps never enter
   identity.
 
@@ -203,7 +218,8 @@ version.
   activity timeline, run history, verification history, probable duplicates, status/verification
   controls, and copy-prompt buttons.
 - **Targets** — labels, per-campaign counts, recent runs, findings, and an **Import findings**
-  card that accepts `findings.json` plus associated report/SARIF/baseline/coverage files.
+  card that accepts `findings.json`, SARIF, ARTEX or Aikido JSON plus associated
+  report/SARIF/baseline/coverage files.
 - **Campaigns**, **Runs**, **Labels**, **Settings** (API tokens, ARTEX base URL). Run detail shows
   the uploaded artifacts with download links.
 

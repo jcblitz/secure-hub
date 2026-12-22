@@ -18,6 +18,7 @@ status rules are identical to the CLI path.
   - `findings.json` from the unit-review workflow
   - a SARIF 2.1.0 file if no `findings.json` is present
   - an ARTEX JSON export if neither is present
+  - an Aikido **Export all issues** JSON file if none of the above is present
 - **Associated artifacts** (anything else in the same upload):
   - `FINAL-REPORT.md`, `REPORT.md`, `FINDINGS-DETAIL.md`, `NEEDS-VALIDATION.md` → `report`
   - `baseline.json` → `baseline`
@@ -244,6 +245,28 @@ connect it if needed.
 
 ARTEX tasks are scoped scans by default, so the CLI treats them as non-reconciling. Pass
 `--complete-scan` only when the task covered the entire target scope.
+
+### Aikido
+
+Input: the array of issues from Aikido's **Export all issues** action (also accepts an object with
+`issues`, `findings` or `items`).
+
+| Aikido | Canonical |
+| --- | --- |
+| `id` | `source_id` / `source_fingerprint` (`aikido:<id>`) |
+| `rule` | title and category (fallback `rule_id`) |
+| `severity` / `severity_score` | severity (`critical`, `high`, `medium`, `low`, `info`) |
+| `status` | `open`, `confirmed`, `in_progress`, `fixed`, `resolved` (`closed`), `ignored` (`snoozed`), `false_positive`, `risk_accepted`, `duplicate` |
+| `ignored_at` / `closed_at` / `snooze_until` | infer `ignored` / `resolved` when status is `open` |
+| `cwe_classes` | cwe |
+| `affected_file` / `start_line` | location |
+| `affected_package` / `installed_version` / `patched_versions` | evidence and remediation |
+| `code_repo_name` / `container_repo_name` / `domain_name` / `virtual_machine_name` | assets and source metadata |
+| `rule_id`, `type`, `attack_surface`, SLA and detection timestamps | evidence and source metadata |
+
+Aikido exports are treated as complete runs so findings missing from the export are reconciled. Use
+`--partial` (or the UI's partial checkbox) when the export covers only part of the target. Aikido
+issue ids are stable across exports, so re-importing updates the same finding.
 
 ## CLI exit codes
 

@@ -8,4 +8,5 @@ export * from "./adapters/six-phase";
 export * from "./adapters/unit-review";
 export * from "./adapters/sarif";
 export * from "./adapters/artex";
+export * from "./adapters/aikido";
 export * from "./adapters/detect";

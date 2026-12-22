@@ -4,6 +4,7 @@ import {
   IngestEnvelopeSchema,
   dedupeFindings,
   detectShape,
+  parseAikido,
   parseArtex,
   parseSarif,
   parseSixPhase,
@@ -213,6 +214,10 @@ export async function ingestAuditFiles(files: string[], options: IngestCommandOp
 
 export async function ingestSarifFiles(files: string[], options: IngestCommandOptions): Promise<void> {
   await ingestFiles(files, options, parseSarif);
+}
+
+export async function ingestAikidoFiles(files: string[], options: IngestCommandOptions): Promise<void> {
+  await ingestFiles(files, options, parseAikido);
 }
 
 export interface ArtexPullOptions {
