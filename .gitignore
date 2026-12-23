@@ -12,3 +12,5 @@ apps/hub/.env.local
 packages/*/dist/
 test-results/
 playwright-report/
+
+.atomic/
