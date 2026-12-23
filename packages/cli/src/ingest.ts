@@ -8,6 +8,7 @@ import {
   parseArtex,
   parseSarif,
   parseSixPhase,
+  parseTrivy,
   parseUnitReview,
   type AdapterResult,
   type CanonicalFindingInput,
@@ -218,6 +219,10 @@ export async function ingestSarifFiles(files: string[], options: IngestCommandOp
 
 export async function ingestAikidoFiles(files: string[], options: IngestCommandOptions): Promise<void> {
   await ingestFiles(files, options, parseAikido);
+}
+
+export async function ingestTrivyFiles(files: string[], options: IngestCommandOptions): Promise<void> {
+  await ingestFiles(files, options, parseTrivy);
 }
 
 export interface ArtexPullOptions {

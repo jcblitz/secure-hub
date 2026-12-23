@@ -100,6 +100,9 @@ The prompt contains a tool-specific plan:
   commit and confirm the fingerprint is absent from a complete `findings.json`.
 - **ARTEX** — re-run a task or start a finding retest against the asset and confirm the original
   request is no longer exploitable.
+- **Trivy** — re-run Trivy with the same scan type, scanners and policy configuration, then confirm
+  the fingerprint is absent from a complete JSON report. For a vulnerability, confirm the affected
+  package is upgraded; for a misconfiguration or secret, confirm it is removed.
 - **SARIF** — re-run the same scanner and ruleset and confirm the rule no longer reports the
   location.
 - **Generic** — re-run the reporting tool for the target/campaign.

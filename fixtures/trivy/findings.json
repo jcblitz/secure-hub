@@ -1,0 +1,174 @@
+{
+  "SchemaVersion": 2,
+  "CreatedAt": "2026-12-20T10:15:00Z",
+  "ArtifactName": "acme-billing-api:latest",
+  "ArtifactType": "container_image",
+  "ArtifactID": "sha256:acme-billing-api-image",
+  "ReportID": "trivy-report-001",
+  "Trivy": {
+    "Version": "0.58.1"
+  },
+  "Metadata": {
+    "OS": {
+      "Family": "alpine",
+      "Name": "3.20.3"
+    },
+    "ImageID": "sha256:511a44083d3a23416fadc62847c45d14c25cbace86e7a72b2b350436978a0450",
+    "RepoTags": ["acme-billing-api:latest"],
+    "RepoURL": "https://github.com/acme/billing-api",
+    "Commit": "8f1c2d3"
+  },
+  "Results": [
+    {
+      "Target": "acme-billing-api:latest (alpine 3.20.3)",
+      "Class": "os-pkgs",
+      "Type": "alpine",
+      "Vulnerabilities": [
+        {
+          "VulnerabilityID": "CVE-2024-9143",
+          "PkgID": "libcrypto3@3.3.2-r0",
+          "PkgName": "libcrypto3",
+          "PkgIdentifier": {
+            "PURL": "pkg:apk/alpine/libcrypto3@3.3.2-r0?arch=x86_64&distro=3.20.3",
+            "UID": "f705555b49cd2259"
+          },
+          "InstalledVersion": "3.3.2-r0",
+          "FixedVersion": "3.3.2-r1",
+          "Status": "fixed",
+          "Layer": {
+            "DiffID": "sha256:651d9022c23486dfbd396c13db293af6845731cbd098a5f5606db4bc9f5573e8"
+          },
+          "SeveritySource": "alpine",
+          "PrimaryURL": "https://avd.aquasec.com/nvd/cve-2024-9143",
+          "DataSource": {
+            "ID": "alpine",
+            "Name": "Alpine Secdb",
+            "URL": "https://secdb.alpinelinux.org/"
+          },
+          "Title": "openssl: Low-level invalid GF(2^m) parameters lead to OOB memory access",
+          "Description": "Use of the low-level GF(2^m) elliptic curve APIs with untrusted explicit values for the field polynomial can lead to out-of-bounds memory reads or writes.",
+          "Severity": "HIGH",
+          "CweIDs": ["CWE-787"],
+          "VendorSeverity": {
+            "redhat": 3
+          },
+          "CVSS": {
+            "redhat": {
+              "V3Vector": "CVSS:3.1/AV:N/AC:H/PR:N/UI:N/S:U/C:N/I:N/A:H",
+              "V3Score": 7.5
+            }
+          },
+          "References": [
+            "https://nvd.nist.gov/vuln/detail/CVE-2024-9143",
+            "https://www.cve.org/CVERecord?id=CVE-2024-9143"
+          ],
+          "PublishedDate": "2024-10-16T17:15:18Z",
+          "LastModifiedDate": "2024-11-08T16:35:21Z"
+        }
+      ]
+    },
+    {
+      "Target": "app/package-lock.json",
+      "Class": "lang-pkgs",
+      "Type": "npm",
+      "Vulnerabilities": [
+        {
+          "VulnerabilityID": "CVE-2024-52798",
+          "PkgID": "path-to-regexp@0.1.10",
+          "PkgName": "path-to-regexp",
+          "PkgPath": "node_modules/path-to-regexp",
+          "PkgIdentifier": {
+            "PURL": "pkg:npm/path-to-regexp@0.1.10",
+            "UID": "abc123def456"
+          },
+          "InstalledVersion": "0.1.10",
+          "FixedVersion": "0.1.12",
+          "Status": "fixed",
+          "Severity": "HIGH",
+          "CweIDs": ["CWE-1333"],
+          "Title": "path-to-regexp: Backtracking regular expression denial of service",
+          "Description": "Unescaped brackets in path-to-regexp can cause a regular expression denial of service."
+        }
+      ]
+    },
+    {
+      "Target": "Dockerfile",
+      "Class": "config",
+      "Type": "dockerfile",
+      "Misconfigurations": [
+        {
+          "Type": "Dockerfile Security Check",
+          "ID": "DS002",
+          "AVDID": "AVD-DS-0002",
+          "Title": "Image user should not be 'root'",
+          "Description": "Running containers as root grants attackers elevated privileges.",
+          "Message": "Specify a non-root USER in your Dockerfile.",
+          "Namespace": "builtin.dockerfile.DS002",
+          "Query": "data.dockerfile.security.DS002",
+          "Resolution": "Add a least-privilege USER instruction to the Dockerfile.",
+          "Severity": "MEDIUM",
+          "PrimaryURL": "https://avd.aquasec.com/misconfig/ds002",
+          "References": [
+            "https://docs.docker.com/develop/develop-images/dockerfile_best-practices/"
+          ],
+          "Status": "FAIL",
+          "CauseMetadata": {
+            "StartLine": 12,
+            "EndLine": 12,
+            "Code": {
+              "Lines": [
+                {
+                  "Number": 12,
+                  "Content": "USER root",
+                  "IsCause": true
+                }
+              ]
+            }
+          }
+        },
+        {
+          "Type": "Dockerfile Security Check",
+          "ID": "DS026",
+          "AVDID": "AVD-DS-0026",
+          "Title": "No HEALTHCHECK defined",
+          "Description": "Add a HEALTHCHECK instruction.",
+          "Message": "Add a HEALTHCHECK instruction.",
+          "Namespace": "builtin.dockerfile.DS026",
+          "Resolution": "Add HEALTHCHECK to the Dockerfile.",
+          "Severity": "LOW",
+          "Status": "PASS",
+          "CauseMetadata": {
+            "StartLine": 1,
+            "EndLine": 1
+          }
+        }
+      ]
+    },
+    {
+      "Target": "config/app.env",
+      "Class": "secret",
+      "Type": "secret",
+      "Secrets": [
+        {
+          "RuleID": "api-token",
+          "Category": "API",
+          "Severity": "CRITICAL",
+          "Title": "API token",
+          "StartLine": 3,
+          "EndLine": 3,
+          "Code": {
+            "Lines": [
+              {
+                "Number": 3,
+                "Content": "API_TOKEN=SUPER_SECRET_DO_NOT_LEAK",
+                "IsCause": true
+              }
+            ]
+          },
+          "Match": "API_TOKEN=*****",
+          "Offset": 42
+        }
+      ]
+    }
+  ]
+}

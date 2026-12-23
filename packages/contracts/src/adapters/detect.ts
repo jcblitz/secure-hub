@@ -1,10 +1,11 @@
-import { asRecord, str } from "./common";
+import { asRecord, numberValue, str } from "./common";
 import type { AdapterOptions, AdapterResult, DetectedShape } from "./types";
 import { parseSixPhase } from "./six-phase";
 import { parseUnitReview } from "./unit-review";
 import { parseSarif } from "./sarif";
 import { parseArtex } from "./artex";
 import { parseAikido } from "./aikido";
+import { parseTrivy } from "./trivy";
 
 function looksLikeAikidoIssue(first: Record<string, unknown>): boolean {
   if (
@@ -16,6 +17,21 @@ function looksLikeAikidoIssue(first: Record<string, unknown>): boolean {
   if ("attack_surface" in first && "severity" in first && "status" in first) return true;
   if ("rule" in first && "severity" in first && "status" in first) return true;
   return "group_id" in first && "rule" in first && "severity" in first;
+}
+
+function looksLikeTrivyReport(root: Record<string, unknown>): boolean {
+  const schemaVersion = numberValue(root.SchemaVersion);
+  if (schemaVersion === undefined || schemaVersion < 2) return false;
+  if ("runs" in root || "findings" in root) return false;
+  return (
+    "ArtifactName" in root ||
+    "ArtifactType" in root ||
+    "Results" in root ||
+    "Metadata" in root ||
+    "Trivy" in root ||
+    "CreatedAt" in root ||
+    "ReportID" in root
+  );
 }
 
 export function detectShape(data: unknown): DetectedShape {
@@ -33,6 +49,7 @@ export function detectShape(data: unknown): DetectedShape {
   if (!root) return "unknown";
   const version = str(root.version);
   if (version?.startsWith("2.1.0") && Array.isArray(root.runs)) return "sarif";
+  if (looksLikeTrivyReport(root)) return "trivy";
   if (Array.isArray(root.findings)) {
     const summary = asRecord(root.summary);
     if (summary?.units) return "unit-review";
@@ -74,9 +91,11 @@ export function parseAuto(data: unknown, options: AdapterOptions = {}): AdapterR
       return parseArtex(data, options);
     case "aikido":
       return parseAikido(data, options);
+    case "trivy":
+      return parseTrivy(data, options);
     default:
       throw new Error(
-        `Unrecognized findings format (detected: ${shape}). Use --tool to choose six-phase, unit-review, sarif, artex, aikido or canonical.`,
+        `Unrecognized findings format (detected: ${shape}). Use --tool to choose six-phase, unit-review, sarif, artex, aikido, trivy or canonical.`,
       );
   }
 }

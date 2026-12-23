@@ -107,8 +107,8 @@ export function ImportFindings({
       </div>
       <p className="mt-1.5 text-xs leading-5 text-muted">
         Upload <code className="rounded bg-canvas px-1">findings.json</code> from security-audit-skill, or a
-        SARIF, ARTEX or Aikido JSON export. Reports, SARIF, baseline and coverage files are attached to the
-        run as artifacts.
+        SARIF, ARTEX, Aikido or Trivy JSON report. Reports, SARIF, baseline and coverage files are attached
+        to the run as artifacts.
       </p>
 
       <form onSubmit={submit} className="mt-3 space-y-2.5">

@@ -38,6 +38,9 @@ export function verificationPlan(finding: FindingDetail): string {
   if (tool === "aikido") {
     return `Re-export issues from Aikido and confirm issue ${fingerprint} is no longer reported for ${assetList(finding)}. Where the issue is a dependency vulnerability, confirm the affected package is upgraded beyond the vulnerable version.`;
   }
+  if (tool === "trivy") {
+    return `Re-run Trivy with the same scan type, scanners and policy configuration against ${assetList(finding)} for target ${targetLabel(finding)} and ingest the resulting JSON report. Confirm fingerprint "${fingerprint}" is no longer reported. For a vulnerability, confirm the affected package is upgraded to a fixed version; for a misconfiguration or secret, confirm the configuration or secret is removed.`;
+  }
   if (tool.startsWith("sarif:")) {
     const driver = tool.slice("sarif:".length);
     return `Re-run ${driver} with the same ruleset and configuration. Confirm the rule no longer reports ${finding.location?.file ?? "the recorded location"}.`;
