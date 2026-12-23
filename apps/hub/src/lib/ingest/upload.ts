@@ -7,6 +7,7 @@ import {
   parseSarif,
   parseSecurityAudit,
   parseSixPhase,
+  parseTrivy,
   type AdapterResult,
 } from "@secure-hub/contracts";
 import { getDb } from "@/db/client";
@@ -91,7 +92,7 @@ function findPrimaryFindings(files: UploadedFile[]): Candidate {
         throw new ApiError(
           400,
           "invalid_findings",
-          `${safeFilename(file.filename)} is not valid JSON. Upload a findings.json or an Aikido export JSON file.`,
+          `${safeFilename(file.filename)} is not valid JSON. Upload a findings.json, or an ARTEX, Aikido or Trivy JSON report.`,
         );
       }
       continue;
@@ -105,6 +106,8 @@ function findPrimaryFindings(files: UploadedFile[]): Candidate {
       candidates.push({ file, result: parseArtex(data), rank: 2, shape });
     } else if (shape === "aikido") {
       candidates.push({ file, result: parseAikido(data), rank: 2, shape });
+    } else if (shape === "trivy") {
+      candidates.push({ file, result: parseTrivy(data), rank: 2, shape });
     } else if (
       shape === "unknown" &&
       Array.isArray(data) &&
@@ -121,7 +124,7 @@ function findPrimaryFindings(files: UploadedFile[]): Candidate {
     throw new ApiError(
       400,
       "no_findings",
-      "No findings file was recognized. Upload findings.json from security-audit-skill, or a SARIF, ARTEX or Aikido JSON file.",
+      "No findings file was recognized. Upload findings.json from security-audit-skill, or a SARIF, ARTEX, Aikido or Trivy JSON report.",
     );
   }
 

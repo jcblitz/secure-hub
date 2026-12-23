@@ -19,6 +19,7 @@ status rules are identical to the CLI path.
   - a SARIF 2.1.0 file if no `findings.json` is present
   - an ARTEX JSON export if neither is present
   - an Aikido **Export all issues** JSON file if none of the above is present
+  - a Trivy JSON report (`trivy ... --format json`) if none of the above is present
 - **Associated artifacts** (anything else in the same upload):
   - `FINAL-REPORT.md`, `REPORT.md`, `FINDINGS-DETAIL.md`, `NEEDS-VALIDATION.md` → `report`
   - `baseline.json` → `baseline`
@@ -267,6 +268,38 @@ Input: the array of issues from Aikido's **Export all issues** action (also acce
 Aikido exports are treated as complete runs so findings missing from the export are reconciled. Use
 `--partial` (or the UI's partial checkbox) when the export covers only part of the target. Aikido
 issue ids are stable across exports, so re-importing updates the same finding.
+
+### Trivy
+
+Input: Trivy's native JSON report (`trivy image|fs|repo --format json`) with `SchemaVersion` >= 2.
+Reports may contain vulnerabilities, misconfigurations and secrets in one file. Trivy SARIF remains
+supported by the generic SARIF adapter as `sarif:trivy`; native JSON ingestion uses the separate
+`trivy` tool key, so do not mix the two formats for the same target and campaign unless a duplicate
+is acceptable.
+
+| Trivy | Canonical |
+| --- | --- |
+| `VulnerabilityID` + `PkgName` + `PkgPath` + result `Target` | vulnerability `source_id` / `source_fingerprint` |
+| `AVDID` / `ID` + `Target` + `CauseMetadata.StartLine` | misconfiguration `source_id` / `source_fingerprint` |
+| `RuleID` + `Target` + `StartLine` | secret `source_id` / `source_fingerprint` |
+| `Title` / `Description` | title / description |
+| `Severity` (`CRITICAL`…`UNKNOWN`) | severity (`UNKNOWN` → `info`) |
+| `CweIDs` | cwe |
+| `Result.Target` / `Result.Class` | location (source file for config/lang/secret, asset for OS packages) |
+| `PkgName`, `InstalledVersion`, `FixedVersion`, `Status` | evidence, source metadata and upgrade remediation |
+| `PkgIdentifier.PURL`, `CVSS`, `SeveritySource`, `References`, `DataSource`, `Layer` | evidence and severity detail |
+| `CauseMetadata`, `Resolution`, `Namespace` | misconfiguration location, evidence and remediation |
+| `Secrets[].RuleID`, `Category`, `StartLine`, `EndLine` | secret title/category/location/evidence (raw `Match`/`Code` are not copied) |
+
+Trivy reports are treated as complete runs, so findings missing from the report are reconciled. Use
+`--partial` (or the UI's partial checkbox) when the scan was filtered with `--severity`,
+`--ignore-unfixed`, a subset of `--scanners`, or otherwise covers only part of the target. Trivy's
+`Status` field describes fix availability (`fixed`, `affected`, `will_not_fix`, etc.) and never maps
+to the hub's triage status; imported findings start `open` with verification `not_assessed`.
+
+Misconfigurations with `Status: PASS` are skipped; `EXCEPTION` maps to `ignored`. Licenses,
+cryptographic findings and `ExperimentalModifiedFindings` (`.trivyignore`/VEX suppressions) are not
+imported in this version. A valid clean report with no findings is still a complete run.
 
 ## CLI exit codes
 

@@ -2,9 +2,10 @@
 
 A centralized security findings and remediation hub. It ingests results from source audits
 ([security-audit-skill](https://github.com/cloudflare/security-audit-skill)),
-infrastructure pentests ([ARTEX](https://github.com/BaaRai/ARTEX)), Aikido exports — plus any tool
-that can emit the canonical envelope — into one stateful Postgres store, then exposes them through
-a web UI, a REST API, and a CLI that agents can use to remediate and verify findings.
+infrastructure pentests ([ARTEX](https://github.com/BaaRai/ARTEX)), Aikido exports, Trivy JSON
+reports — plus any tool that can emit the canonical envelope — into one stateful Postgres store,
+then exposes them through a web UI, a REST API, and a CLI that agents can use to remediate and
+verify findings.
 
 This project lives in `secure-hub/` and treats the sibling `ARTEX` and `security-audit-skill`
 checkouts as read-only references for formats and status semantics.
@@ -23,8 +24,9 @@ checkouts as read-only references for formats and status semantics.
   (`not_assessed`, `unverified`, `verified`, `blocked`, `failed`).
 - **Probable duplicate links.** When two tools report the same defect, the hub suggests a
   cross-tool link. Records stay separate; a human or agent accepts or dismisses the suggestion.
-- **Target-screen import.** Upload `findings.json` from a target page and attach the audit's
-  report, SARIF, baseline and coverage files to the resulting run.
+- **Target-screen import.** Upload `findings.json` from a target page, or a SARIF, ARTEX, Aikido
+  or Trivy JSON report, and attach the audit's report, SARIF, baseline and coverage files to the
+  resulting run.
 - **Agent ready.** REST endpoints, a CLI, and copy-paste remediation / verification prompts with a
   stable finding handle.
 
@@ -146,6 +148,21 @@ Aikido exports are complete snapshots of the issues in the export, so missing fi
 reconciled by default. Pass `--partial` when importing an incomplete export. The same file can be
 uploaded from the target screen's **Import findings** card.
 
+### Ingest Trivy
+
+Generate Trivy's native JSON report and ingest it directly:
+
+```bash
+trivy image --format json -o trivy-report.json acme-billing-api:latest
+secure-hub ingest trivy trivy-report.json --target acme-billing-api
+```
+
+Trivy vulnerabilities, misconfigurations and secrets all map into canonical findings. The tool key
+is `trivy`, distinct from generic Trivy SARIF (`sarif:trivy`). Complete reports reconcile missing
+Trivy findings by default; pass `--partial` when the scan was filtered (for example with
+`--severity`, `--ignore-unfixed` or a subset of `--scanners`). The same JSON report can be uploaded
+from the target screen's **Import findings** card.
+
 ### Query and update
 
 ```bash
@@ -185,8 +202,10 @@ A finding is unique per `(target, campaign, tool, identity_hash)`.
 - ARTEX findings get a computed fingerprint from vulnclass, sorted assets, parameter and name,
   because ARTEX finding ids are per-task.
 - Aikido findings use the exported issue id, so repeated exports update the same finding.
-- Fallbacks hash normalized location, category and title. Line numbers and timestamps never enter
-  identity.
+- Trivy vulnerabilities use a fingerprint from vulnerability ID, package name, package path and
+  target; misconfigurations and secrets use rule ID, target and start line.
+- The generic fallback hashes normalized location, category and title; line numbers and timestamps
+  never enter the fallback identity.
 
 ### Runs and re-runs
 
@@ -218,7 +237,7 @@ version.
   activity timeline, run history, verification history, probable duplicates, status/verification
   controls, and copy-prompt buttons.
 - **Targets** — labels, per-campaign counts, recent runs, findings, and an **Import findings**
-  card that accepts `findings.json`, SARIF, ARTEX or Aikido JSON plus associated
+  card that accepts `findings.json`, SARIF, ARTEX, Aikido or Trivy JSON plus associated
   report/SARIF/baseline/coverage files.
 - **Campaigns**, **Runs**, **Labels**, **Settings** (API tokens, ARTEX base URL). Run detail shows
   the uploaded artifacts with download links.

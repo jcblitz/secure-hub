@@ -9,4 +9,5 @@ export * from "./adapters/unit-review";
 export * from "./adapters/sarif";
 export * from "./adapters/artex";
 export * from "./adapters/aikido";
+export * from "./adapters/trivy";
 export * from "./adapters/detect";

@@ -5,6 +5,7 @@ import { parseUnitReview } from "../src/adapters/unit-review";
 import { parseSarif } from "../src/adapters/sarif";
 import { parseArtex } from "../src/adapters/artex";
 import { parseAikido } from "../src/adapters/aikido";
+import { parseTrivy } from "../src/adapters/trivy";
 import { detectShape, parseAuto } from "../src/adapters/detect";
 
 describe("security-audit six-phase adapter", () => {
@@ -290,5 +291,200 @@ describe("Aikido adapter", () => {
     const result = parseAikido({ issues: fixture });
     expect(result.findings).toHaveLength(1);
     expect(detectShape({ issues: fixture })).toBe("aikido");
+  });
+});
+
+describe("Trivy adapter", () => {
+  const fixture = JSON.parse(
+    readFileSync(new URL("../../../fixtures/trivy/findings.json", import.meta.url), "utf8"),
+  ) as Record<string, unknown>;
+
+  it("maps a Trivy JSON report", () => {
+    const result = parseTrivy(fixture);
+    expect(result.tool).toBe("trivy");
+    expect(result.toolVersion).toBe("0.58.1");
+    expect(result.sourceRef).toBe("8f1c2d3");
+    expect(result.runStatus).toBe("complete");
+    expect(result.findings).toHaveLength(4);
+    expect(result.metadata).toMatchObject({
+      format: "trivy",
+      schema_version: 2,
+      artifact_name: "acme-billing-api:latest",
+      artifact_type: "container_image",
+      summary: { vulnerabilities: 2, misconfigurations: 1, secrets: 1, skipped: 1 },
+    });
+    expect(detectShape(fixture)).toBe("trivy");
+    expect(parseAuto(fixture).tool).toBe("trivy");
+  });
+
+  it("maps OS and language package vulnerabilities with stable identities", () => {
+    const result = parseTrivy(fixture);
+    const osVuln = result.findings.find((finding) =>
+      finding.source_fingerprint?.includes("cve-2024-9143"),
+    );
+    expect(osVuln).toMatchObject({
+      source_id: "trivy:vulnerability:cve-2024-9143:libcrypto3::acme-billing-api:latest (alpine 3.20.3)",
+      source_fingerprint: "trivy:vulnerability:cve-2024-9143:libcrypto3::acme-billing-api:latest (alpine 3.20.3)",
+      title: "openssl: Low-level invalid GF(2^m) parameters lead to OOB memory access",
+      category: "vulnerability",
+      severity: "high",
+      status_hint: "open",
+      verification_hint: "not_assessed",
+      cwe: ["CWE-787"],
+      location: {
+        kind: "asset",
+        asset: "acme-billing-api:latest (alpine 3.20.3)",
+      },
+    });
+    expect(osVuln?.status_hint).not.toBe("fixed");
+    expect(osVuln?.source_verdict).toBe("fixed");
+    expect(osVuln?.evidence).toMatchObject({
+      vulnerability_id: "CVE-2024-9143",
+      pkg_name: "libcrypto3",
+      installed_version: "3.3.2-r0",
+      fixed_version: "3.3.2-r1",
+      status: "fixed",
+      purl: "pkg:apk/alpine/libcrypto3@3.3.2-r0?arch=x86_64&distro=3.20.3",
+    });
+    expect(osVuln?.remediation?.strategy).toContain("3.3.2-r1");
+
+    const langVuln = result.findings.find((finding) =>
+      finding.source_fingerprint?.includes("cve-2024-52798"),
+    );
+    expect(langVuln).toMatchObject({
+      source_fingerprint:
+        "trivy:vulnerability:cve-2024-52798:path-to-regexp:node_modules/path-to-regexp:app/package-lock.json",
+      location: { kind: "source", file: "app/package-lock.json" },
+      severity: "high",
+    });
+  });
+
+  it("maps misconfigurations and skips passing checks", () => {
+    const result = parseTrivy(fixture);
+    const misconfig = result.findings.find((finding) => finding.category === "DS002");
+    expect(misconfig).toMatchObject({
+      source_fingerprint: "trivy:misconfiguration:avd-ds-0002:dockerfile:12",
+      title: "Image user should not be 'root'",
+      severity: "medium",
+      status_hint: "open",
+      location: { kind: "source", file: "Dockerfile", line: 12 },
+    });
+    expect(misconfig?.remediation?.strategy).toContain("USER");
+    expect(result.findings.find((finding) => finding.category === "DS026")).toBeUndefined();
+  });
+
+  it("maps secrets without exposing match or code content", () => {
+    const result = parseTrivy(fixture);
+    const secret = result.findings.find((finding) => finding.category === "API");
+    expect(secret).toMatchObject({
+      source_fingerprint: "trivy:secret:api-token:config/app.env:3",
+      title: "API token",
+      severity: "critical",
+      status_hint: "open",
+      location: { kind: "source", file: "config/app.env", line: 3 },
+    });
+    expect(secret?.evidence).not.toHaveProperty("match");
+    expect(secret?.evidence).not.toHaveProperty("code");
+    const narrative = JSON.stringify({
+      title: secret?.title,
+      description: secret?.description,
+      evidence: secret?.evidence,
+      remediation: secret?.remediation,
+      source_metadata: secret?.source_metadata,
+    });
+    expect(narrative).not.toContain("SUPER_SECRET_DO_NOT_LEAK");
+    expect(narrative).not.toContain("API_TOKEN=*****");
+  });
+
+  it("produces the same fingerprint set when results and findings are reordered", () => {
+    const baseline = parseTrivy(fixture)
+      .findings.map((finding) => finding.source_fingerprint)
+      .sort();
+    const reordered = JSON.parse(JSON.stringify(fixture)) as {
+      Results: Array<Record<string, unknown>>;
+    };
+    reordered.Results.reverse();
+    for (const result of reordered.Results) {
+      for (const key of ["Vulnerabilities", "Misconfigurations", "Secrets"]) {
+        const value = result[key];
+        if (Array.isArray(value)) value.reverse();
+      }
+    }
+    const after = parseTrivy(reordered)
+      .findings.map((finding) => finding.source_fingerprint)
+      .sort();
+    expect(after).toEqual(baseline);
+  });
+
+  it("normalizes UNKNOWN severity, maps EXCEPTION and missing fixes", () => {
+    const result = parseTrivy({
+      SchemaVersion: 2,
+      ArtifactName: "example:latest",
+      Results: [
+        {
+          Target: "example:latest (alpine 3.20.3)",
+          Class: "os-pkgs",
+          Vulnerabilities: [
+            {
+              VulnerabilityID: "CVE-0000-0000",
+              PkgName: "demo",
+              InstalledVersion: "1.0.0",
+              Severity: "UNKNOWN",
+            },
+          ],
+        },
+        {
+          Target: "Dockerfile",
+          Class: "config",
+          Misconfigurations: [
+            {
+              ID: "DS999",
+              Title: "Exception check",
+              Severity: "LOW",
+              Status: "EXCEPTION",
+              CauseMetadata: { StartLine: 2 },
+            },
+          ],
+        },
+      ],
+    });
+    expect(result.findings).toHaveLength(2);
+    expect(result.findings[0]?.severity).toBe("info");
+    expect(result.findings[0]?.remediation?.strategy).toContain("No fixed version");
+    expect(result.findings[1]?.status_hint).toBe("ignored");
+  });
+
+  it("treats clean reports as complete runs and detects them", () => {
+    const rawEmpty = {
+      SchemaVersion: 2,
+      ArtifactName: "clean:latest",
+      ArtifactType: "container_image",
+      Results: [],
+    };
+    const empty = parseTrivy(rawEmpty);
+    expect(empty.runStatus).toBe("complete");
+    expect(empty.findings).toEqual([]);
+    expect(detectShape(rawEmpty)).toBe("trivy");
+
+    const rawOmitted = {
+      SchemaVersion: 2,
+      ArtifactName: "clean:latest",
+      ArtifactType: "container_image",
+    };
+    const omitted = parseTrivy(rawOmitted);
+    expect(omitted.runStatus).toBe("complete");
+    expect(omitted.findings).toEqual([]);
+    expect(detectShape(rawOmitted)).toBe("trivy");
+  });
+
+  it("rejects invalid Trivy reports", () => {
+    expect(() => parseTrivy(null)).toThrow(/Trivy input/);
+    expect(() =>
+      parseTrivy({ SchemaVersion: 1, ArtifactName: "old", Vulnerabilities: [] }),
+    ).toThrow(/SchemaVersion/);
+    expect(() =>
+      parseTrivy({ SchemaVersion: 2, ArtifactName: "x", Results: {} }),
+    ).toThrow(/Results/);
+    expect(detectShape({ SchemaVersion: 1, ArtifactName: "old" })).toBe("unknown");
   });
 });

@@ -1,7 +1,7 @@
 import { Command } from "commander";
 import { addConnectionOptions } from "../options";
 import { UsageError } from "../errors";
-import { ingestAikidoFiles, ingestArtex, ingestAuditFiles, ingestCanonical, ingestSarifFiles } from "../ingest";
+import { ingestAikidoFiles, ingestArtex, ingestAuditFiles, ingestCanonical, ingestSarifFiles, ingestTrivyFiles } from "../ingest";
 
 function targetOptions(command: Command, required = true): Command {
   const withTarget = required
@@ -58,6 +58,16 @@ const aikido = addConnectionOptions(
   await ingestAikidoFiles(inputs, options);
 });
 
+const trivy = addConnectionOptions(
+  targetOptions(
+    new Command("trivy")
+      .description("Ingest a Trivy JSON report")
+      .argument("<file...>", "Trivy JSON report file(s); use - for stdin"),
+  ),
+).action(async (files: string[], options) => {
+  await ingestTrivyFiles(files, options);
+});
+
 const artex = addConnectionOptions(
   targetOptions(
     new Command("artex")
@@ -95,5 +105,6 @@ export const ingestCommand = new Command("ingest")
   .addCommand(audit)
   .addCommand(sarif)
   .addCommand(aikido)
+  .addCommand(trivy)
   .addCommand(artex)
   .addCommand(canonical);

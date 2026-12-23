@@ -53,7 +53,7 @@ export const FINDING_EVENT_KINDS = [
 ] as const;
 export type FindingEventKind = (typeof FINDING_EVENT_KINDS)[number];
 
-export const KNOWN_TOOLS = ["security-audit-skill", "artex", "sarif", "aikido"] as const;
+export const KNOWN_TOOLS = ["security-audit-skill", "artex", "sarif", "aikido", "trivy"] as const;
 export type KnownTool = (typeof KNOWN_TOOLS)[number];
 
 export const SEVERITY_RANK: Record<Severity, number> = {
