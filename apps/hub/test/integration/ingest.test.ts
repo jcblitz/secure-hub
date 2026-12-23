@@ -368,6 +368,36 @@ describe("ingest lifecycle", () => {
     expect(imported[0]?.severity).toBe("critical");
   });
 
+  it("imports a Trivy JSON report from the target upload", async () => {
+    const trivy = await readFile(new URL("../../../../fixtures/trivy/findings.json", import.meta.url), "utf8");
+    const result = await importTargetFiles(
+      {
+        targetSlug: "integration-target",
+        campaign: "main",
+        files: [
+          {
+            filename: "trivy-report.json",
+            contentType: "application/json",
+            size: 0,
+            text: trivy,
+          },
+        ],
+      },
+      actor,
+    );
+
+    expect(result.primaryFilename).toBe("trivy-report.json");
+    const imported = await getDb().select().from(findings).where(eq(findings.tool, "trivy"));
+    expect(imported).toHaveLength(4);
+    const osVulnerability = imported.find(
+      (finding) =>
+        finding.sourceFingerprint ===
+        "trivy:vulnerability:cve-2024-9143:libcrypto3::acme-billing-api:latest (alpine 3.20.3)",
+    );
+    expect(osVulnerability?.severity).toBe("high");
+    expect(osVulnerability?.status).toBe("open");
+  });
+
   it("rejects uploads without a findings file or with invalid findings JSON", async () => {
     await expect(
       importTargetFiles(
