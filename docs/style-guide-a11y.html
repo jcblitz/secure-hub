@@ -1,0 +1,2564 @@
+<!doctype html>
+<html lang="en">
+<head>
+<title>Throughline Style Guide</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="description" content="The color, type, spacing, and component tokens behind Throughline's warm editorial pages, with live specimens and copy-ready CSS.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400..800&family=DM+Sans:ital,opsz,wght@0,9..40,400..700;1,9..40,400..700&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet">
+<style>
+/* Design plan
+   A specimen book for the Throughline system: the same warm orange field,
+   cream editorial sheet, Bricolage + DM Sans + Instrument Serif, with live
+   swatches, type samples, component demos, and copy-ready tokens.
+   Theme: deliberately single-theme warm light, with every color explicit.
+   Accessibility: --muted darkened for 4.5:1 on cream/paper, minimum label
+   sizes raised to 11px, focus rings on all interactive elements, status
+   indicators use symbols as well as color. */
+
+:root {
+  color-scheme: light;
+  --orange: #f4511e;
+  --orange-strong: #d73908;
+  --orange-soft: #ff8b5e;
+  --peach: #ffd8c4;
+  --cream: #f7f0e4;
+  --paper: #fffaf2;
+  --white: #fffdf8;
+  --ink: #211a16;
+  --ink-2: #4b3c33;
+  --muted: #5f5046; /* darkened from #7a6a5f for 4.5:1 on cream/paper */
+  --line: rgba(33, 26, 22, 0.13);
+  --line-strong: rgba(33, 26, 22, 0.24);
+  --lilac: #dcc9ff;
+  --butter: #ffe27a;
+  --sky: #a9e9f6;
+  --lime: #c9f27d;
+  --green: #2b7a4b;
+  --amber: #a86200;
+  --red: #b23a1e;
+  --shadow: 0 24px 60px rgba(88, 33, 8, 0.14);
+  --shadow-soft: 0 12px 30px rgba(88, 33, 8, 0.08);
+  --radius-xl: 44px;
+  --radius-lg: 28px;
+  --radius-md: 18px;
+  --radius-sm: 12px;
+  --font-display: "Bricolage Grotesque", "DM Sans", system-ui, sans-serif;
+  --font-body: "DM Sans", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-serif: "Instrument Serif", Georgia, "Times New Roman", serif;
+  --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  --max: 1180px;
+}
+
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+body {
+  margin: 0;
+  background: var(--orange);
+  color: var(--ink);
+  font-family: var(--font-body);
+  font-size: 16px;
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+body, h1, h2, h3, h4, p, figure, blockquote, ul, ol { margin: 0; }
+ul, ol { padding: 0; }
+a { color: inherit; }
+button, input, textarea, select { font: inherit; }
+button { cursor: pointer; }
+svg { display: block; max-width: 100%; }
+code { font-family: var(--mono); font-size: 0.92em; }
+::selection { background: var(--orange); color: var(--white); }
+:focus-visible { outline: 3px solid var(--ink); outline-offset: 3px; }
+[hidden] { display: none !important; }
+
+/* Ensure custom interactive elements keep the strong focus ring */
+.btn:focus-visible,
+.chip:focus-visible,
+.link-arrow:focus-visible,
+.code-copy:focus-visible,
+.nav-links a:focus-visible,
+.brand:focus-visible,
+.footer-links a:focus-visible {
+  outline: 3px solid var(--ink);
+  outline-offset: 3px;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+.skip-link {
+  position: absolute;
+  left: 24px;
+  top: -80px;
+  z-index: 100;
+  padding: 12px 18px;
+  border-radius: 999px;
+  background: var(--ink);
+  color: var(--cream);
+  font-weight: 700;
+  text-decoration: none;
+  transition: top 0.2s ease;
+}
+.skip-link:focus { top: 18px; }
+
+.page-frame {
+  min-height: 100vh;
+  margin-top: calc(-1 * env(safe-area-inset-top, 0px));
+  margin-bottom: calc(-1 * env(safe-area-inset-bottom, 0px));
+  padding-top: calc(env(safe-area-inset-top, 0px) + clamp(14px, 2vw, 24px));
+  padding-bottom: calc(env(safe-area-inset-bottom, 0px) + clamp(18px, 2.4vw, 28px));
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  background:
+    radial-gradient(1200px 900px at 88% -6%, #ffb18b 0%, rgba(255, 177, 139, 0) 58%),
+    radial-gradient(900px 700px at 0% 18%, #ff7942 0%, rgba(255, 121, 66, 0) 54%),
+    linear-gradient(155deg, #f4511e 0%, #ff7842 48%, #ffb185 100%);
+  background-attachment: fixed;
+}
+.site-shell {
+  width: 100%;
+  max-width: 1460px;
+  margin: 0 auto;
+  background: var(--cream);
+  border-radius: clamp(24px, 3vw, 42px);
+  box-shadow: 0 40px 100px rgba(92, 28, 4, 0.24);
+  overflow: hidden;
+  position: relative;
+}
+.container {
+  width: min(var(--max), calc(100% - clamp(40px, 7vw, 112px)));
+  margin-inline: auto;
+  min-width: 0;
+}
+.section { padding-block: clamp(68px, 8.5vw, 124px); }
+.section-tight { padding-block: clamp(42px, 5vw, 68px); }
+section[id] { scroll-margin-top: 18px; }
+.paper-band { background: var(--paper); border-block: 1px solid var(--line); }
+
+h1, h2, h3, h4 {
+  font-family: var(--font-display);
+  font-weight: 700;
+  letter-spacing: -0.045em;
+  line-height: 0.98;
+  text-wrap: balance;
+}
+p { line-height: 1.62; }
+.serif {
+  font-family: var(--font-serif);
+  font-style: italic;
+  font-weight: 400;
+  letter-spacing: -0.012em;
+  color: var(--orange-strong);
+}
+.eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--orange-strong);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.17em;
+  line-height: 1.2;
+  text-transform: uppercase;
+}
+.eyebrow::before {
+  content: "";
+  width: 24px;
+  height: 2px;
+  border-radius: 2px;
+  background: currentColor;
+}
+.section-head {
+  display: grid;
+  gap: 18px;
+  max-width: 790px;
+  margin-bottom: clamp(34px, 4.6vw, 58px);
+}
+.section-head.split {
+  max-width: none;
+  grid-template-columns: minmax(0, 1.12fr) minmax(0, 0.88fr);
+  align-items: end;
+  gap: clamp(24px, 5vw, 72px);
+}
+.section-head h2 { font-size: clamp(38px, 5.3vw, 70px); line-height: 0.96; }
+.section-head p {
+  max-width: 62ch;
+  color: var(--ink-2);
+  font-size: clamp(16px, 1.5vw, 19px);
+}
+.section-head .head-copy { display: grid; gap: 16px; }
+.micro { color: var(--muted); font-size: 12px; letter-spacing: 0.02em; }
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-height: 48px;
+  padding: 13px 22px;
+  border: 1px solid transparent;
+  border-radius: 999px;
+  background: none;
+  color: var(--ink);
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1.2;
+  text-decoration: none;
+  transition: background 0.2s ease, color 0.2s ease, border-color 0.2s ease, transform 0.2s ease;
+}
+.btn:hover { transform: translateY(-2px); }
+.btn-primary { background: var(--ink); color: var(--cream); }
+.btn-primary:hover { background: var(--orange-strong); color: var(--white); }
+.btn-accent { background: var(--orange); color: var(--ink); }
+.btn-accent:hover { background: var(--ink); color: var(--cream); }
+.btn-ghost { border-color: var(--line-strong); background: transparent; color: var(--ink); }
+.btn-ghost:hover { background: var(--ink); color: var(--cream); }
+.btn-light { background: var(--cream); color: var(--ink); }
+.btn-light:hover { background: var(--ink); color: var(--cream); }
+.btn-outline-dark { border-color: rgba(33, 26, 22, 0.35); background: transparent; color: var(--ink); }
+.btn-outline-dark:hover { background: var(--ink); color: var(--cream); }
+.btn-sm { min-height: 40px; padding: 10px 17px; font-size: 13px; }
+.btn .arrow { transition: transform 0.2s ease; }
+.btn:hover .arrow { transform: translateX(3px); }
+
+.link-arrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--ink);
+  font-size: 14px;
+  font-weight: 700;
+  text-decoration: none;
+  border-bottom: 1px solid var(--line-strong);
+  padding-bottom: 3px;
+}
+.link-arrow:hover { color: var(--orange-strong); border-color: currentColor; }
+
+/* Navigation */
+.site-header { position: relative; z-index: 30; padding-block: clamp(20px, 2.6vw, 28px); }
+.nav { display: flex; align-items: center; justify-content: space-between; gap: 24px; }
+.brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  font-family: var(--font-display);
+  font-size: 22px;
+  font-weight: 700;
+  letter-spacing: -0.045em;
+  line-height: 1;
+  text-decoration: none;
+}
+.brand-mark {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  flex: 0 0 auto;
+  border-radius: 11px;
+  background: var(--orange);
+}
+.nav-links { display: flex; align-items: center; gap: clamp(18px, 2.4vw, 32px); }
+.nav-links a {
+  color: var(--ink-2);
+  font-size: 13px;
+  font-weight: 600;
+  text-decoration: none;
+}
+.nav-links a:hover { color: var(--orange-strong); }
+.nav-right { display: flex; align-items: center; gap: 12px; }
+.nav-proposal {
+  padding: 7px 10px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  color: var(--muted);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+/* Hero */
+.hero { position: relative; padding-block: clamp(36px, 4.4vw, 58px) clamp(60px, 7.4vw, 102px); }
+.hero-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.02fr) minmax(0, 0.98fr);
+  gap: clamp(34px, 5.8vw, 82px);
+  align-items: center;
+}
+.hero-copy { display: grid; gap: 24px; min-width: 0; }
+.hero-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  width: fit-content;
+  padding: 8px 13px 8px 9px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--paper);
+  color: var(--ink-2);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+.live-dot {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  flex: 0 0 auto;
+  border-radius: 50%;
+  background: var(--green);
+  box-shadow: 0 0 0 0 rgba(43, 122, 75, 0.34);
+  animation: pulse 2.8s ease-out infinite;
+}
+.live-dot.big { width: 12px; height: 12px; }
+@keyframes pulse {
+  0%, 55%, 100% { box-shadow: 0 0 0 0 rgba(43, 122, 75, 0.32); }
+  25% { box-shadow: 0 0 0 7px rgba(43, 122, 75, 0); }
+}
+.hero h1 {
+  max-width: 12ch;
+  font-size: clamp(50px, 6.1vw, 88px);
+  line-height: 0.9;
+  letter-spacing: -0.058em;
+}
+.hero h1 .serif { display: inline-block; color: var(--orange-strong); font-size: 1.02em; }
+.hero-sub {
+  max-width: 51ch;
+  color: var(--ink-2);
+  font-size: clamp(17px, 1.5vw, 20px);
+  line-height: 1.55;
+}
+.hero-actions { display: flex; flex-wrap: wrap; gap: 11px; align-items: center; }
+.hero-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 18px;
+  padding-top: 3px;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 500;
+}
+.hero-meta span { display: inline-flex; align-items: center; gap: 6px; }
+.meta-dot { width: 6px; height: 6px; border-radius: 50%; display: inline-block; flex: 0 0 auto; }
+
+.hero-visual { position: relative; min-width: 0; }
+.hero-visual::before {
+  content: "";
+  position: absolute;
+  z-index: 0;
+  top: -4%;
+  right: -13%;
+  width: 108%;
+  aspect-ratio: 1;
+  border-radius: 48% 52% 44% 56% / 55% 45% 55% 45%;
+  background: radial-gradient(circle at 40% 34%, #ffe1d1 0%, #ffc4a7 56%, rgba(255, 196, 167, 0) 72%);
+  pointer-events: none;
+}
+.hero-mock {
+  position: relative;
+  z-index: 1;
+  width: 100%;
+  padding: 14px;
+  border: 1px solid rgba(33, 26, 22, 0.14);
+  border-radius: 27px;
+  background: var(--paper);
+  box-shadow: 0 30px 70px rgba(88, 33, 8, 0.16);
+  transform: rotate(-1.2deg);
+}
+.sg-hero-type {
+  display: grid;
+  gap: 6px;
+  padding: 16px;
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  background: var(--cream);
+}
+.sg-aa {
+  font-family: var(--font-display);
+  font-size: clamp(56px, 6vw, 92px);
+  font-weight: 700;
+  line-height: 0.76;
+  letter-spacing: -0.06em;
+}
+.sg-hero-type h3 { font-size: clamp(18px, 1.8vw, 24px); line-height: 1.02; }
+.sg-palette { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; margin-top: 10px; }
+.sg-palette div { display: grid; gap: 5px; min-width: 0; }
+.sg-palette span {
+  height: 34px;
+  border-radius: 8px;
+  border: 1px solid rgba(33, 26, 22, 0.12);
+}
+.sg-palette small {
+  overflow: hidden;
+  color: var(--muted);
+  font-size: 11px; /* raised from 7px */
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-align: center;
+  text-overflow: ellipsis;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.mock-bar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 1px 2px 12px;
+  color: var(--muted);
+  font-size: 11px; /* raised from 10px */
+  font-weight: 700;
+  letter-spacing: 0.04em;
+}
+.mock-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--ink);
+  font-family: var(--font-display);
+  font-size: 12px;
+  letter-spacing: -0.03em;
+}
+.mock-brand .mini-mark {
+  display: grid;
+  place-items: center;
+  width: 18px;
+  height: 18px;
+  border-radius: 6px;
+  background: var(--orange);
+}
+.mock-bar .chip { margin-left: auto; }
+.mock-portfolio { color: var(--muted); font-size: 11px; font-weight: 600; } /* raised from 8px */
+.avatar-stack { display: inline-flex; margin-left: 5px; }
+.avatar-stack span {
+  display: grid;
+  place-items: center;
+  width: 19px;
+  height: 19px;
+  margin-left: -5px;
+  border: 1.5px solid var(--paper);
+  border-radius: 50%;
+  background: var(--lilac);
+  color: var(--ink);
+  font-size: 9px;
+  font-weight: 700;
+}
+.avatar-stack span:nth-child(2) { background: var(--butter); }
+.avatar-stack span:nth-child(3) { background: var(--sky); }
+
+.float-card {
+  position: absolute;
+  z-index: 3;
+  display: grid;
+  gap: 4px;
+  padding: 11px 13px;
+  border: 1px solid rgba(33, 26, 22, 0.13);
+  border-radius: 15px;
+  background: var(--paper);
+  box-shadow: 0 16px 36px rgba(88, 33, 8, 0.14);
+}
+.float-card .float-label {
+  color: var(--muted);
+  font-size: 11px; /* raised from 7px */
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+.float-card strong { font-size: 11px; line-height: 1.2; }
+.float-card small { color: var(--muted); font-size: 11px; } /* raised from 8px */
+.commit-top { display: flex; align-items: center; gap: 6px; }
+.commit-icon {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  flex: 0 0 auto;
+  border-radius: 8px;
+  background: var(--lilac);
+  font-family: var(--font-display);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: -0.03em;
+}
+.sg-swatch-dot { width: 24px; height: 24px; flex: 0 0 auto; border-radius: 8px; background: var(--orange); }
+.sg-float-type { top: -26px; left: -30px; width: 212px; transform: rotate(-3deg); }
+.sg-float-field { right: -26px; bottom: -60px; width: 188px; transform: rotate(2deg); }
+.spark { position: absolute; z-index: 4; color: var(--orange-strong); }
+.spark.s1 { top: 4%; right: 2%; width: 20px; transform: rotate(12deg); }
+.spark.s2 { bottom: 16%; left: -5%; width: 14px; transform: rotate(-8deg); opacity: 0.65; }
+
+/* Shared chips and data primitives */
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 9px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--cream);
+  color: var(--ink-2);
+  font-size: 11px; /* raised from 9px */
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+}
+.status-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 8px;
+  border-radius: 999px;
+  background: rgba(33, 26, 22, 0.07);
+  color: var(--ink-2);
+  font-size: 11px; /* raised from 8px */
+  font-weight: 700;
+  white-space: nowrap;
+}
+.status-pill.good { background: rgba(43, 122, 75, 0.12); color: var(--green); }
+.status-pill.warn { background: rgba(168, 98, 0, 0.13); color: var(--amber); }
+.status-pill.risk { background: rgba(178, 58, 30, 0.12); color: var(--red); }
+.status-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--green); flex: 0 0 auto; }
+.status-dot.warn { background: var(--amber); }
+.status-dot.risk { background: var(--red); }
+.ring {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 64px;
+  height: 64px;
+  flex: 0 0 auto;
+  border-radius: 50%;
+  background: conic-gradient(var(--orange) calc(var(--p, 0) * 1%), rgba(33, 26, 22, 0.09) 0);
+}
+.ring::before { content: ""; position: absolute; inset: 7px; border-radius: 50%; background: var(--cream); }
+.ring span {
+  position: relative;
+  font-family: var(--font-display);
+  font-size: 16px;
+  font-weight: 700;
+  letter-spacing: -0.04em;
+  font-variant-numeric: tabular-nums;
+}
+.ring.risk { background: conic-gradient(var(--amber) calc(var(--p, 0) * 1%), rgba(33, 26, 22, 0.09) 0); }
+.ring.good { background: conic-gradient(var(--green) calc(var(--p, 0) * 1%), rgba(33, 26, 22, 0.09) 0); }
+.ring.sm { width: 44px; height: 44px; }
+.ring.sm::before { inset: 5px; }
+.ring.sm span { font-size: 11px; }
+.meter { height: 5px; overflow: hidden; border-radius: 99px; background: rgba(33, 26, 22, 0.09); }
+.meter > span { display: block; height: 100%; border-radius: inherit; background: var(--orange); }
+.meter.warn > span { background: var(--amber); }
+.meter.good > span { background: var(--green); }
+.delta { display: inline-flex; align-items: center; gap: 3px; margin-left: 4px; font-weight: 700; }
+.delta.down { color: var(--red); }
+.delta.up { color: var(--green); }
+
+/* 30-second summary */
+.tldr { padding-block: clamp(26px, 3.2vw, 40px) clamp(34px, 4vw, 54px); }
+.tldr-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 1px;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: 22px;
+  background: var(--line);
+}
+.tldr-item { display: grid; gap: 7px; padding: 22px; background: var(--paper); }
+.tldr-item .tldr-num {
+  color: var(--orange-strong);
+  font-size: 11px; /* raised from 10px */
+  font-weight: 700;
+  letter-spacing: 0.14em;
+}
+.tldr-item h3 { font-size: 19px; letter-spacing: -0.035em; }
+.tldr-item p { color: var(--ink-2); font-size: 13px; line-height: 1.5; }
+
+/* Contents strip */
+.sg-contents { padding-block: 16px; border-block: 1px solid var(--line); }
+.sg-contents .proof-inner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 18px;
+  flex-wrap: wrap;
+}
+.sg-contents .proof-label {
+  color: var(--muted);
+  font-size: 11px; /* raised from 10px */
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+.chip-row { display: flex; align-items: center; flex-wrap: wrap; gap: 7px; }
+.sg-contents .chip {
+  background: transparent;
+  font-size: 11px; /* raised from 10px */
+  font-weight: 600;
+  letter-spacing: 0;
+  text-decoration: none;
+}
+.sg-contents .chip:hover { background: var(--paper); color: var(--ink); border-color: var(--line-strong); }
+
+/* Chapter groups */
+.sg-group + .sg-group { margin-top: clamp(30px, 3.6vw, 46px); }
+.sg-group-head {
+  display: grid;
+  gap: 5px;
+  max-width: 70ch;
+  margin-bottom: 14px;
+}
+.sg-group-head h3 { font-size: 21px; line-height: 1.05; }
+.sg-group-head p { color: var(--ink-2); font-size: 12px; line-height: 1.5; }
+
+/* Color swatches */
+.swatch-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
+.swatch-grid.cols-5 { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+.swatch-grid.cols-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.swatch {
+  display: grid;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  background: var(--paper);
+}
+.swatch-color {
+  height: 82px;
+  border-bottom: 1px solid var(--line);
+  background: var(--cream);
+}
+.swatch-color.is-line { display: grid; place-items: center; }
+.swatch-color.is-line span { width: 58%; height: 2px; border-radius: 2px; }
+.swatch-body { display: grid; gap: 4px; padding: 12px 13px 13px; }
+.swatch-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 4px 8px;
+}
+.swatch-top code {
+  font-family: var(--mono);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  color: var(--ink);
+}
+.swatch-hex {
+  font-family: var(--mono);
+  font-size: 10px; /* raised from 9px */
+  color: var(--muted);
+  word-break: break-word;
+}
+.swatch-body p { color: var(--ink-2); font-size: 11px; line-height: 1.45; }
+
+/* Field recipe */
+.sg-callout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 0.82fr);
+  gap: 16px 24px;
+  align-items: stretch;
+  margin-top: clamp(30px, 3.6vw, 46px);
+  padding: 22px;
+  border: 1px solid var(--line);
+  border-radius: 24px;
+  background: var(--paper);
+}
+.sg-callout-copy { display: grid; gap: 7px; align-content: start; }
+.sg-callout-copy .mock-section-label {
+  color: var(--muted);
+  font-size: 11px; /* raised from 8px */
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+.sg-callout-copy h3 { font-size: clamp(22px, 2.3vw, 30px); line-height: 1.02; }
+.sg-callout-copy p { color: var(--ink-2); font-size: 12px; line-height: 1.5; }
+.sg-field-swatch {
+  min-height: 150px;
+  border: 1px solid rgba(33, 26, 22, 0.14);
+  border-radius: 18px;
+  background:
+    radial-gradient(600px 460px at 88% -6%, #ffb18b 0%, rgba(255, 177, 139, 0) 58%),
+    radial-gradient(460px 380px at 0% 18%, #ff7942 0%, rgba(255, 121, 66, 0) 54%),
+    linear-gradient(155deg, #f4511e 0%, #ff7842 48%, #ffb185 100%);
+}
+.sg-snippet {
+  grid-column: 1 / -1;
+  margin: 0;
+  padding: 13px 14px;
+  overflow-x: auto;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--cream);
+  color: var(--ink-2);
+  font-family: var(--mono);
+  font-size: 11px; /* raised from 10.5px */
+  line-height: 1.7;
+  tab-size: 2;
+}
+
+/* Typography */
+.font-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+.font-card {
+  display: grid;
+  grid-template-rows: auto 1fr auto;
+  gap: 14px;
+  padding: 22px;
+  border: 1px solid var(--line);
+  border-radius: 22px;
+  background: var(--paper);
+}
+.font-card .mock-section-label {
+  color: var(--muted);
+  font-size: 11px; /* raised from 8px */
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+.font-aa {
+  font-family: var(--font-display);
+  font-size: 64px;
+  font-weight: 700;
+  line-height: 0.8;
+  letter-spacing: -0.055em;
+}
+.font-aa.is-body { font-family: var(--font-body); font-weight: 500; letter-spacing: -0.03em; }
+.font-aa.is-serif { font-family: var(--font-serif); font-style: italic; font-weight: 400; letter-spacing: -0.02em; color: var(--orange-strong); }
+.font-card h3 { font-size: 20px; line-height: 1.02; }
+.font-card p { margin-top: 5px; color: var(--ink-2); font-size: 12px; line-height: 1.5; }
+.font-card .font-aa {
+  margin-top: 0;
+  margin-bottom: 9px;
+  color: var(--ink);
+  font-family: var(--font-display);
+  font-size: 64px;
+  font-weight: 700;
+  line-height: 0.8;
+  letter-spacing: -0.055em;
+}
+.font-card .font-aa.is-body {
+  color: var(--ink);
+  font-family: var(--font-body);
+  font-weight: 500;
+  letter-spacing: -0.03em;
+}
+.font-card .font-aa.is-serif {
+  color: var(--orange-strong);
+  font-family: var(--font-serif);
+  font-style: italic;
+  font-weight: 400;
+  letter-spacing: -0.02em;
+}
+.font-meta {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 3px 10px;
+  padding-top: 10px;
+  border-top: 1px solid var(--line);
+  color: var(--muted);
+  font-size: 11px; /* raised from 9px */
+  line-height: 1.4;
+}
+
+.type-list { border-top: 1px solid var(--line-strong); }
+.type-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 236px;
+  gap: clamp(18px, 3vw, 40px);
+  align-items: end;
+  padding-block: clamp(20px, 2.6vw, 30px);
+  border-bottom: 1px solid var(--line);
+}
+.type-sample { min-width: 0; color: var(--ink); }
+.t-hero { font-family: var(--font-display); font-size: clamp(50px, 6.1vw, 88px); font-weight: 700; letter-spacing: -0.058em; line-height: 0.9; }
+.t-statement { font-family: var(--font-display); font-size: clamp(44px, 6.5vw, 88px); font-weight: 700; letter-spacing: -0.055em; line-height: 0.88; }
+.t-section { font-family: var(--font-display); font-size: clamp(38px, 5.3vw, 70px); font-weight: 700; letter-spacing: -0.045em; line-height: 0.96; }
+.t-feature { font-family: var(--font-display); font-size: clamp(24px, 2.4vw, 30px); font-weight: 700; letter-spacing: -0.045em; line-height: 1.02; }
+.t-card { font-family: var(--font-display); font-size: 22px; font-weight: 700; letter-spacing: -0.045em; line-height: 1.02; }
+.t-lead { font-family: var(--font-body); font-size: clamp(17px, 1.5vw, 20px); line-height: 1.55; color: var(--ink-2); }
+.t-body { max-width: 62ch; font-family: var(--font-body); font-size: 16px; line-height: 1.62; color: var(--ink-2); }
+.t-ui { font-family: var(--font-body); font-size: 14px; font-weight: 600; line-height: 1.45; }
+.t-label { font-family: var(--font-body); font-size: 11px; font-weight: 700; letter-spacing: 0.17em; line-height: 1.2; text-transform: uppercase; color: var(--orange-strong); }
+.t-micro { font-family: var(--font-body); font-size: 11px; font-weight: 700; letter-spacing: 0.12em; line-height: 1.4; text-transform: uppercase; color: var(--muted); } /* raised from 9px */
+.type-meta { display: grid; gap: 3px; align-content: end; text-align: right; }
+.type-meta strong {
+  margin-bottom: 3px;
+  color: var(--ink);
+  font-size: 11px; /* raised from 10px */
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+.type-meta span { color: var(--muted); font-size: 11px; line-height: 1.4; } /* raised from 10px */
+
+.sg-note-card {
+  display: grid;
+  gap: 12px;
+  margin-top: 28px;
+  padding: 24px;
+  border: 1px solid var(--line);
+  border-radius: 22px;
+  background: var(--paper);
+}
+.sg-note-card h3 { font-size: 21px; line-height: 1.02; }
+.sg-note-list { display: grid; gap: 8px; margin-top: 2px; list-style: none; }
+.sg-note-list li {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  color: var(--ink-2);
+  font-size: 12px;
+  line-height: 1.5;
+}
+.sg-note-list li::before {
+  content: "";
+  width: 6px;
+  height: 6px;
+  flex: 0 0 auto;
+  margin-top: 6px;
+  border-radius: 50%;
+  background: var(--orange);
+}
+
+/* Shape and depth */
+.sg-stack { display: grid; gap: 14px; }
+.sg-demo {
+  display: grid;
+  gap: 16px;
+  padding: 24px;
+  border: 1px solid var(--line);
+  border-radius: 24px;
+  background: var(--paper);
+}
+.sg-demo.wide { grid-column: 1 / -1; }
+.sg-demo-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 6px 12px;
+}
+.sg-demo-head h3 { font-size: 19px; line-height: 1.02; }
+.sg-note { color: var(--muted); font-size: 11px; line-height: 1.4; } /* raised from 10px */
+.sg-demo-row { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.sg-on-orange {
+  display: inline-flex;
+  padding: 6px;
+  border-radius: 999px;
+  background: var(--orange);
+}
+.sg-cols { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+
+.radius-grid { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 10px; }
+.radius-tile { display: grid; gap: 8px; align-content: end; }
+.radius-tile div {
+  height: 58px;
+  background: var(--lilac);
+  border: 1px solid rgba(33, 26, 22, 0.08);
+}
+.radius-tile span { color: var(--muted); font-size: 11px; font-weight: 700; line-height: 1.3; } /* raised from 9px */
+.radius-tile span code { font-family: var(--mono); font-size: 10px; color: var(--ink-2); } /* raised from 8.5px */
+
+.shadow-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 24px;
+  padding: 32px;
+  border-radius: 20px;
+  background: var(--cream);
+}
+.shadow-tile {
+  display: grid;
+  align-content: end;
+  justify-items: center;
+  min-height: 98px;
+  padding: 10px;
+  border-radius: 16px;
+  background: var(--paper);
+  color: var(--muted);
+  font-size: 11px; /* raised from 9px */
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-align: center;
+}
+.shadow-tile.shell { box-shadow: 0 40px 100px rgba(92, 28, 4, 0.24); }
+.shadow-tile.panel { box-shadow: 0 24px 60px rgba(88, 33, 8, 0.14); }
+.shadow-tile.soft { box-shadow: 0 12px 30px rgba(88, 33, 8, 0.08); }
+
+.line-demo { display: grid; gap: 14px; }
+.line-demo > div { display: flex; align-items: center; gap: 10px; color: var(--muted); font-size: 11px; } /* raised from 10px */
+.line-demo > div > span { flex: 0 0 auto; width: 110px; font-weight: 700; }
+.line-demo i { display: block; flex: 1; height: 1px; background: var(--line); }
+.line-demo i.strong { background: var(--line-strong); }
+.line-demo p { color: var(--ink-2); font-size: 11px; line-height: 1.5; }
+
+/* Components */
+.sg-pastel-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
+.sg-pastel-grid .p-card {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-height: 174px;
+  padding: 20px;
+  border-radius: 22px;
+  color: var(--ink);
+}
+.sg-pastel-grid .p-card:nth-child(1) { background: var(--lilac); }
+.sg-pastel-grid .p-card:nth-child(2) { background: var(--butter); }
+.sg-pastel-grid .p-card:nth-child(3) { background: var(--sky); }
+.sg-pastel-grid .p-card:nth-child(4) { background: var(--lime); }
+.p-icon {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  flex: 0 0 auto;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.62);
+}
+.sg-pastel-grid .p-card h3 { font-size: 20px; line-height: 1.02; }
+.sg-pastel-grid .p-card p { margin-top: auto; color: var(--ink-2); font-size: 11px; line-height: 1.5; }
+
+.sg-card-pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.role-card {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-height: 0;
+  padding: 21px;
+  border: 1px solid var(--line);
+  border-radius: 22px;
+  background: var(--paper);
+}
+.role-icon {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  flex: 0 0 auto;
+  border-radius: 12px;
+  background: var(--lilac);
+}
+.role-label {
+  color: var(--muted);
+  font-size: 11px; /* raised from 8px */
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+.role-card h3 { font-size: 21px; line-height: 1.02; }
+.role-card p { color: var(--ink-2); font-size: 12px; line-height: 1.5; }
+.role-stop {
+  margin-top: auto;
+  padding-top: 10px;
+  border-top: 1px solid var(--line);
+  color: var(--ink);
+  font-size: 11px; /* raised from 10px */
+  font-weight: 700;
+}
+.role-stop span { color: var(--orange-strong); }
+.dark-demo { border-color: var(--ink); background: var(--ink); color: var(--cream); }
+.dark-demo .role-icon { background: rgba(247, 240, 228, 0.12); color: var(--cream); }
+.dark-demo .role-label { color: rgba(247, 240, 228, 0.55); }
+.dark-demo p { color: rgba(247, 240, 228, 0.74); }
+.dark-demo .role-stop { border-color: rgba(247, 240, 228, 0.16); color: var(--cream); }
+.dark-demo .role-stop span { color: var(--orange-soft); }
+
+.sg-meter-list { display: grid; gap: 9px; }
+.sg-meter-row {
+  display: grid;
+  grid-template-columns: 54px minmax(0, 1fr);
+  gap: 10px;
+  align-items: center;
+  font-size: 11px; /* raised from 9px */
+  font-weight: 700;
+  color: var(--muted);
+}
+.sg-mock {
+  display: grid;
+  gap: 10px;
+  padding: 14px;
+  border: 1px solid var(--line);
+  border-radius: 24px;
+  background: var(--paper);
+  box-shadow: var(--shadow-soft);
+}
+.goal-pulse {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 15px;
+  border: 1px solid var(--line);
+  border-radius: 17px;
+  background: var(--cream);
+}
+.goal-pulse .label {
+  display: block;
+  margin-bottom: 4px;
+  color: var(--muted);
+  font-size: 11px; /* raised from 8px */
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+.goal-pulse h3 { font-size: clamp(16px, 1.6vw, 22px); line-height: 1.02; }
+.goal-pulse p { margin-top: 7px; color: var(--muted); font-size: 11px; font-variant-numeric: tabular-nums; } /* raised from 9px */
+.hero-lower { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 0.9fr); gap: 10px; }
+.initiative-list { padding: 13px; border: 1px solid var(--line); border-radius: 16px; background: var(--paper); }
+.initiative-list .label,
+.decision-mini .label {
+  display: block;
+  margin-bottom: 8px;
+  color: var(--muted);
+  font-size: 11px; /* raised from 8px */
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+.initiative-row {
+  display: grid;
+  grid-template-columns: 8px minmax(0, 1fr) auto;
+  gap: 8px;
+  align-items: center;
+  padding: 7px 0;
+  border-top: 1px solid var(--line);
+}
+.initiative-row:first-of-type { border-top: 0; }
+.initiative-name {
+  overflow: hidden;
+  font-size: 11px; /* raised from 10px */
+  font-weight: 700;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.initiative-team { display: block; color: var(--muted); font-size: 11px; font-weight: 500; } /* raised from 8px */
+.initiative-value {
+  color: var(--ink-2);
+  font-size: 11px; /* raised from 10px */
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.decision-mini {
+  display: flex;
+  flex-direction: column;
+  padding: 13px;
+  border: 1px solid rgba(168, 98, 0, 0.24);
+  border-radius: 16px;
+  background: var(--butter);
+}
+.decision-mini .label { color: #6e4a00; }
+.decision-mini h4 { font-size: 13px; line-height: 1.05; }
+.decision-mini p { margin-top: 5px; color: var(--ink-2); font-size: 11px; line-height: 1.4; } /* raised from 9px */
+.mini-options { display: flex; gap: 4px; margin-top: 8px; }
+.mini-options span {
+  display: grid;
+  place-items: center;
+  width: 19px;
+  height: 19px;
+  border: 1px solid rgba(33, 26, 22, 0.18);
+  border-radius: 6px;
+  font-size: 9px;
+  font-weight: 700;
+}
+.mini-options span.active { background: var(--ink); color: var(--cream); }
+.mini-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  margin-top: auto;
+  padding-top: 10px;
+  color: var(--ink);
+  font-size: 11px; /* raised from 9px */
+  font-weight: 700;
+}
+.mock-foot {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 3px 2px 0;
+  color: var(--muted);
+  font-size: 11px; /* raised from 8px */
+  font-weight: 600;
+}
+.mock-foot strong { color: var(--ink); }
+
+/* Layout */
+.shell-diagram {
+  display: grid;
+  gap: 12px;
+  padding: 22px;
+  border-radius: 24px;
+  background:
+    radial-gradient(700px 500px at 88% -6%, #ffb18b 0%, rgba(255, 177, 139, 0) 58%),
+    linear-gradient(155deg, #f4511e 0%, #ff7842 48%, #ffb185 100%);
+}
+.diagram-tag {
+  display: block;
+  color: var(--muted);
+  font-size: 11px; /* raised from 8px */
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  line-height: 1.4;
+  text-transform: uppercase;
+}
+.diagram-tag.on-field { color: var(--ink); }
+.diagram-shell {
+  padding: 20px;
+  border-radius: 26px;
+  background: var(--cream);
+  box-shadow: 0 18px 40px rgba(92, 28, 4, 0.2);
+}
+.diagram-container {
+  margin-top: 10px;
+  padding: 18px;
+  border: 1px dashed var(--line-strong);
+  border-radius: 16px;
+}
+.diagram-section {
+  display: grid;
+  place-items: center;
+  min-height: 112px;
+  margin-top: 10px;
+  padding: 18px;
+  border: 1px dashed var(--line-strong);
+  border-radius: 10px;
+  background: var(--paper);
+  text-align: center;
+}
+
+.sg-spec-card {
+  margin-top: 14px;
+  padding: 22px;
+  border: 1px solid var(--line);
+  border-radius: 22px;
+  background: var(--paper);
+}
+.spec-table { display: grid; margin-top: 8px; }
+.spec-row {
+  display: grid;
+  grid-template-columns: 0.8fr 1.15fr 1.5fr;
+  gap: 8px 16px;
+  padding: 9px 2px;
+  border-top: 1px solid var(--line);
+  font-size: 11px;
+  line-height: 1.5;
+}
+.spec-row.head {
+  border-top: 1px solid var(--line-strong);
+  color: var(--muted);
+  font-size: 11px; /* raised from 8px */
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+.spec-row.head span { color: var(--muted); font-weight: 700; }
+.spec-row code { font-family: var(--mono); font-size: 10px; color: var(--ink); }
+.spec-row span { color: var(--ink-2); }
+.spec-row span:first-of-type { color: var(--ink); font-weight: 600; }
+
+/* Motion and voice */
+.sg-motion-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.sg-motion-tile {
+  display: grid;
+  gap: 10px;
+  align-content: start;
+  padding: 16px;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: var(--paper);
+}
+.sg-motion-tile .mock-section-label {
+  color: var(--muted);
+  font-size: 11px; /* raised from 8px */
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+.sg-motion-tile > strong { font-size: 12px; line-height: 1.25; }
+.sg-motion-tile p { color: var(--ink-2); font-size: 11px; line-height: 1.45; } /* raised from 10px */
+.sg-voice-list { display: grid; gap: 9px; list-style: none; }
+.sg-voice-list li {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  color: var(--ink-2);
+  font-size: 12px;
+  line-height: 1.5;
+}
+.sg-voice-list li::before {
+  content: "";
+  width: 6px;
+  height: 6px;
+  flex: 0 0 auto;
+  margin-top: 6px;
+  border-radius: 50%;
+  background: var(--orange);
+}
+.sg-swap {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  margin-top: 4px;
+}
+.sg-swap div {
+  padding: 10px 11px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--paper);
+  font-size: 11px;
+  line-height: 1.45;
+}
+.sg-swap div strong {
+  display: block;
+  margin-bottom: 2px;
+  color: var(--muted);
+  font-size: 11px; /* raised from 7px */
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+/* Code blocks */
+.code-wrap {
+  overflow: hidden;
+  border-radius: 20px;
+  background: var(--ink);
+  color: var(--cream);
+  box-shadow: 0 24px 60px rgba(88, 33, 8, 0.18);
+}
+.code-wrap + .code-wrap { margin-top: 12px; }
+.code-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 11px 16px;
+  border-bottom: 1px solid rgba(247, 240, 228, 0.14);
+}
+.code-head span {
+  color: rgba(247, 240, 228, 0.6);
+  font-size: 11px; /* raised from 10px */
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+.code-copy {
+  min-height: 24px;
+  padding: 8px 14px; /* enlarged target from 6px 11px */
+  border: 1px solid rgba(247, 240, 228, 0.28);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--cream);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  transition: background 0.2s ease, border-color 0.2s ease;
+}
+.code-copy:hover { background: rgba(247, 240, 228, 0.1); border-color: rgba(247, 240, 228, 0.5); }
+.code-block {
+  margin: 0;
+  padding: 18px 18px 22px;
+  overflow-x: auto;
+  color: #f7f0e4;
+  font-family: var(--mono);
+  font-size: 11.5px;
+  line-height: 1.75;
+  tab-size: 2;
+}
+.code-block code { font-family: inherit; font-size: inherit; }
+.code-block .c { color: rgba(247, 240, 228, 0.44); }
+
+/* Do and don't */
+.sg-rules { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+.sg-rule-card {
+  display: grid;
+  gap: 12px;
+  align-content: start;
+  padding: 24px;
+  border: 1px solid var(--line);
+  border-radius: 22px;
+  background: var(--paper);
+}
+.sg-rule-card h3 { font-size: 23px; line-height: 1.02; }
+.sg-rule-list { display: grid; gap: 9px; list-style: none; }
+.sg-rule-list li {
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+  color: var(--ink-2);
+  font-size: 12.5px;
+  line-height: 1.5;
+}
+.rule-mark {
+  display: grid;
+  place-items: center;
+  width: 18px;
+  height: 18px;
+  flex: 0 0 auto;
+  margin-top: 1px;
+  border-radius: 50%;
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 1;
+}
+.rule-mark.do { background: rgba(43, 122, 75, 0.12); color: var(--green); }
+.rule-mark.dont { background: rgba(178, 58, 30, 0.11); color: var(--red); }
+
+/* Footer */
+.footer { padding-block: 26px 30px; border-top: 1px solid var(--line); }
+.footer-grid {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 24px;
+  flex-wrap: wrap;
+}
+.footer-brand { display: grid; gap: 7px; max-width: 360px; }
+.footer-brand p { color: var(--muted); font-size: 11px; line-height: 1.5; }
+.footer-links { display: flex; flex-wrap: wrap; gap: 17px; }
+.footer-links a { color: var(--ink-2); font-size: 11px; font-weight: 600; text-decoration: none; }
+.footer-links a:hover { color: var(--orange-strong); }
+.footer-bottom {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-top: 21px;
+  padding-top: 14px;
+  border-top: 1px solid var(--line);
+  color: var(--muted);
+  font-size: 11px; /* raised from 9px */
+}
+.footer-mark { display: inline-flex; align-items: center; gap: 6px; }
+.footer-mark span { width: 5px; height: 5px; border-radius: 50%; background: var(--orange); }
+
+/* Paper-band context */
+.paper-band .font-card,
+.paper-band .sg-demo,
+.paper-band .sg-note-card,
+.paper-band .sg-callout,
+.paper-band .sg-rule-card { background: var(--cream); }
+.paper-band .sg-demo .chip { background: var(--paper); }
+
+/* Responsive */
+@media (max-width: 1120px) {
+  .swatch-grid, .swatch-grid.cols-5 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .sg-pastel-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .sg-float-type { left: -12px; }
+  .sg-float-field { right: -10px; }
+}
+
+@media (max-width: 920px) {
+  .hero-grid { grid-template-columns: 1fr; gap: 40px; }
+  .hero h1 { max-width: none; font-size: clamp(54px, 11vw, 86px); }
+  .hero-sub { max-width: 60ch; }
+  .hero-visual { width: min(100%, 620px); margin-inline: auto; }
+  .sg-float-type, .sg-float-field { display: none; }
+  .nav-links { display: none; }
+  .section-head.split { grid-template-columns: 1fr; align-items: start; gap: 16px; }
+  .font-grid { grid-template-columns: 1fr; }
+  .sg-callout { grid-template-columns: 1fr; }
+  .sg-cols { grid-template-columns: 1fr; }
+  .sg-rules { grid-template-columns: 1fr; }
+  .sg-motion-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .type-row { grid-template-columns: 1fr; align-items: start; }
+  .type-meta { display: flex; flex-wrap: wrap; gap: 4px 14px; text-align: left; }
+  .type-meta strong { width: 100%; }
+  .sg-card-pair { grid-template-columns: 1fr; }
+}
+
+@media (max-width: 760px) {
+  .swatch-grid, .swatch-grid.cols-5, .swatch-grid.cols-3 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .sg-pastel-grid { grid-template-columns: 1fr; }
+  .radius-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .shadow-grid { grid-template-columns: 1fr; padding: 26px; }
+  .spec-row { grid-template-columns: 1fr; gap: 3px; }
+  .spec-row.head { display: none; }
+  .sg-spec-card { padding: 18px; }
+  .hero-lower { grid-template-columns: 1fr; }
+  .sg-motion-grid { grid-template-columns: 1fr; }
+  .sg-demo { padding: 18px; }
+  .sg-pastel-grid .p-card { min-height: 0; }
+  .tldr-grid { grid-template-columns: 1fr; }
+  .tldr-item { padding: 18px; }
+  .sg-swap { grid-template-columns: 1fr; }
+  .type-row { padding-block: 22px; }
+  .code-block { font-size: 11px; }
+}
+
+@media (max-width: 620px) {
+  .container { width: calc(100% - 40px); }
+  .site-header { padding-block: 18px; }
+  .hero { padding-top: 24px; }
+  .hero h1 { font-size: clamp(47px, 15vw, 68px); }
+  .hero-badge { font-size: 11px; }
+  .hero-actions .btn { width: 100%; }
+  .hero-meta { flex-direction: column; align-items: flex-start; gap: 7px; font-size: 12px; }
+  .nav-proposal { display: none; }
+  .sg-hero-type h3 { font-size: 18px; }
+  .footer-grid { flex-direction: column; gap: 18px; }
+  .diagram-shell { padding: 16px; }
+  .diagram-container { padding: 14px; }
+}
+
+@media (max-width: 460px) {
+  .container { width: calc(100% - 32px); }
+  .nav-right .btn { display: none; }
+  .brand { font-size: 19px; }
+  .brand-mark { width: 30px; height: 30px; border-radius: 9px; }
+  .hero h1 { font-size: clamp(42px, 15vw, 56px); }
+  .swatch-grid, .swatch-grid.cols-5, .swatch-grid.cols-3 { grid-template-columns: 1fr; }
+  .radius-grid { grid-template-columns: 1fr; }
+  .footer-bottom { flex-direction: column; align-items: flex-start; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  *, *::before, *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+  }
+}
+</style>
+</head>
+<body>
+
+<a class="skip-link" href="#main">Skip to content</a>
+
+<div class="page-frame" id="top">
+  <div class="site-shell">
+    <header class="site-header">
+      <div class="container">
+        <nav class="nav" aria-label="Primary">
+          <a class="brand" href="#top" aria-label="Throughline style guide, back to top">
+            <span class="brand-mark" aria-hidden="true">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
+                <path d="M4 16.5C7 9.5 17 9.5 20 16.5" stroke="#f7f0e4" stroke-width="2" stroke-linecap="round"/>
+                <circle cx="5" cy="16.5" r="1.7" fill="#f7f0e4"/>
+                <circle cx="19" cy="16.5" r="1.7" fill="#f7f0e4"/>
+              </svg>
+            </span>
+            Throughline
+          </a>
+          <div class="nav-links">
+            <a href="#color">Color</a>
+            <a href="#type">Type</a>
+            <a href="#shape">Shape</a>
+            <a href="#components">Components</a>
+            <a href="#layout">Layout</a>
+            <a href="#tokens">Tokens</a>
+          </div>
+          <div class="nav-right">
+            <span class="nav-proposal">Design system · v1.0</span>
+            <a class="btn btn-primary btn-sm" href="#tokens">Get the tokens</a>
+          </div>
+        </nav>
+      </div>
+    </header>
+
+    <main id="main">
+      <section class="hero">
+        <div class="container">
+          <div class="hero-grid">
+            <div class="hero-copy">
+              <span class="hero-badge"><span class="live-dot" aria-hidden="true"></span> Design system · v1.0</span>
+              <h1>One warm, editorial <span class="serif">system</span>.</h1>
+              <p class="hero-sub">The shared visual language behind Throughline: an orange field, a cream editorial sheet, three typefaces, and soft product mockups. Use these tokens and patterns so every page reads as one product.</p>
+              <div class="hero-actions">
+                <a class="btn btn-primary" href="#tokens">Copy the foundation
+                  <svg class="arrow" width="17" height="17" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                </a>
+                <a class="btn btn-ghost" href="#color">Explore the system</a>
+              </div>
+              <div class="hero-meta">
+                <span><i class="meta-dot" style="background:var(--orange)"></i> 3 typefaces</span>
+                <span><i class="meta-dot" style="background:var(--lilac)"></i> 19 color tokens</span>
+                <span><i class="meta-dot" style="background:var(--lime)"></i> 1 deliberate theme</span>
+              </div>
+            </div>
+
+            <div class="hero-visual" role="img" aria-label="A specimen card showing the Throughline display face, palette, and type scale, with floating labels for Bricolage Grotesque and the orange field color.">
+              <div class="float-card sg-float-type" aria-hidden="true">
+                <span class="float-label">Display face</span>
+                <div class="commit-top">
+                  <span class="commit-icon">Aa</span>
+                  <div><strong>Bricolage Grotesque</strong><small>700 · -0.045em</small></div>
+                </div>
+              </div>
+
+              <div class="hero-mock sg-hero-mock">
+                <div class="mock-bar">
+                  <span class="mock-brand">
+                    <span class="mini-mark" aria-hidden="true">
+                      <svg width="11" height="11" viewBox="0 0 24 24" fill="none"><path d="M4 16.5C7 9.5 17 9.5 20 16.5" stroke="#f7f0e4" stroke-width="2.5" stroke-linecap="round"/><circle cx="5" cy="16.5" r="2" fill="#f7f0e4"/><circle cx="19" cy="16.5" r="2" fill="#f7f0e4"/></svg>
+                    </span>
+                    throughline
+                  </span>
+                  <span class="chip">Style guide</span>
+                  <span class="mock-portfolio">2026</span>
+                  <span class="avatar-stack" aria-hidden="true"><span>A</span><span>M</span><span>D</span></span>
+                </div>
+
+                <div class="sg-hero-type">
+                  <span class="mock-section-label">The common look</span>
+                  <p class="sg-aa">Aa</p>
+                  <h3>Warm paper. Tight type. <span class="serif">One</span> product.</h3>
+                </div>
+
+                <div class="sg-palette" aria-hidden="true">
+                  <div><span style="background:var(--orange)"></span><small>orange</small></div>
+                  <div><span style="background:var(--lilac)"></span><small>lilac</small></div>
+                  <div><span style="background:var(--butter)"></span><small>butter</small></div>
+                  <div><span style="background:var(--sky)"></span><small>sky</small></div>
+                  <div><span style="background:var(--lime)"></span><small>lime</small></div>
+                </div>
+
+                <div class="mock-foot">
+                  <span><strong>19</strong> color tokens</span>
+                </div>
+              </div>
+
+              <div class="float-card sg-float-field" aria-hidden="true">
+                <span class="float-label">Field</span>
+                <div class="commit-top">
+                  <span class="sg-swatch-dot"></span>
+                  <div><strong>#F4511E</strong><small>--orange · page field</small></div>
+                </div>
+              </div>
+
+              <svg class="spark s1" width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 2c.5 6 3.5 9 10 10-6.5 1-9.5 4-10 10-.5-6-3.5-9-10-10 6.5-1 9.5-4 10-10Z" fill="currentColor"/></svg>
+              <svg class="spark s2" width="14" height="14" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 2c.5 6 3.5 9 10 10-6.5 1-9.5 4-10 10-.5-6-3.5-9-10-10 6.5-1 9.5-4 10-10Z" fill="currentColor"/></svg>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="proof-strip sg-contents" aria-label="Contents">
+        <div class="container">
+          <div class="proof-inner">
+            <span class="proof-label">Contents</span>
+            <div class="chip-row">
+              <a class="chip" href="#color">01 · Color</a>
+              <a class="chip" href="#type">02 · Typography</a>
+              <a class="chip" href="#shape">03 · Shape</a>
+              <a class="chip" href="#components">04 · Components</a>
+              <a class="chip" href="#layout">05 · Layout</a>
+              <a class="chip" href="#motion">06 · Motion</a>
+              <a class="chip" href="#tokens">07 · Tokens</a>
+              <a class="chip" href="#rules">08 · Rules</a>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="tldr" aria-label="The system in thirty seconds">
+        <div class="container">
+          <div class="tldr-grid">
+            <article class="tldr-item">
+              <span class="tldr-num">Field · surface</span>
+              <h3>Warm light, deliberately.</h3>
+              <p>One theme, always: an orange field, cream paper, near-black ink. No dark mode, no pure white, no neutral gray. Every color is explicit.</p>
+            </article>
+            <article class="tldr-item">
+              <span class="tldr-num">Voice · reading</span>
+              <h3>Type does the talking.</h3>
+              <p>Bricolage Grotesque carries headlines. DM Sans carries every paragraph and label. Instrument Serif italic marks the phrase worth remembering.</p>
+            </article>
+            <article class="tldr-item">
+              <span class="tldr-num">Shape · rhythm</span>
+              <h3>Soft, but exact.</h3>
+              <p>Large radii, hairline rules, generous sections. The playfulness lives in tilt and pastel. The rigor lives in spacing and tabular numbers.</p>
+            </article>
+          </div>
+        </div>
+      </section>
+
+      <section class="section" id="color">
+        <div class="container">
+          <div class="section-head split">
+            <div class="head-copy">
+              <span class="eyebrow">01 · Color</span>
+              <h2>One warm field. One cream page. <span class="serif">Explicit</span> ink.</h2>
+            </div>
+            <p>Orange is the world the page lives in. Cream and paper are where content lives. Ink carries all the reading. Pastels label categories, and green, amber, and red carry status. Every value is explicit, so the page looks the same wherever it opens.</p>
+          </div>
+
+          <div class="sg-group">
+            <div class="sg-group-head">
+              <h3>Field &amp; paper</h3>
+              <p>The orange world, and the three sheets content sits on.</p>
+            </div>
+            <div class="swatch-grid">
+              <div class="swatch">
+                <div class="swatch-color" style="background:#f4511e"></div>
+                <div class="swatch-body"><div class="swatch-top"><code>--orange</code><span class="swatch-hex">#F4511E</span></div><p>Page field, accent panels, meter fill.</p></div>
+              </div>
+              <div class="swatch">
+                <div class="swatch-color" style="background:#d73908"></div>
+                <div class="swatch-body"><div class="swatch-top"><code>--orange-strong</code><span class="swatch-hex">#D73908</span></div><p>Accent words, eyebrows, links on cream.</p></div>
+              </div>
+              <div class="swatch">
+                <div class="swatch-color" style="background:#ff8b5e"></div>
+                <div class="swatch-body"><div class="swatch-top"><code>--orange-soft</code><span class="swatch-hex">#FF8B5E</span></div><p>Field highlights and dark-panel accents.</p></div>
+              </div>
+              <div class="swatch">
+                <div class="swatch-color" style="background:#ffd8c4"></div>
+                <div class="swatch-body"><div class="swatch-top"><code>--peach</code><span class="swatch-hex">#FFD8C4</span></div><p>Halo blobs and soft field decoration.</p></div>
+              </div>
+              <div class="swatch">
+                <div class="swatch-color" style="background:#f7f0e4"></div>
+                <div class="swatch-body"><div class="swatch-top"><code>--cream</code><span class="swatch-hex">#F7F0E4</span></div><p>The page sheet and quiet card fills.</p></div>
+              </div>
+              <div class="swatch">
+                <div class="swatch-color" style="background:#fffaf2"></div>
+                <div class="swatch-body"><div class="swatch-top"><code>--paper</code><span class="swatch-hex">#FFFAF2</span></div><p>Raised panels, mock cards, reading cards.</p></div>
+              </div>
+              <div class="swatch">
+                <div class="swatch-color" style="background:#fffdf8"></div>
+                <div class="swatch-body"><div class="swatch-top"><code>--white</code><span class="swatch-hex">#FFFDF8</span></div><p>Text on ink or orange. Never a page ground.</p></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="sg-group">
+            <div class="sg-group-head">
+              <h3>Ink &amp; rules</h3>
+              <p>Reading colors and the hairlines that separate ideas.</p>
+            </div>
+            <div class="swatch-grid cols-5">
+              <div class="swatch">
+                <div class="swatch-color" style="background:#211a16"></div>
+                <div class="swatch-body"><div class="swatch-top"><code>--ink</code><span class="swatch-hex">#211A16</span></div><p>Headlines, primary text, dark panels.</p></div>
+              </div>
+              <div class="swatch">
+                <div class="swatch-color" style="background:#4b3c33"></div>
+                <div class="swatch-body"><div class="swatch-top"><code>--ink-2</code><span class="swatch-hex">#4B3C33</span></div><p>Body copy on cream and paper.</p></div>
+              </div>
+              <div class="swatch">
+                <div class="swatch-color" style="background:#5f5046"></div>
+                <div class="swatch-body"><div class="swatch-top"><code>--muted</code><span class="swatch-hex">#5F5046</span></div><p>Labels, metadata, captions.</p></div>
+              </div>
+              <div class="swatch">
+                <div class="swatch-color is-line"><span style="background:rgba(33,26,22,0.13)"></span></div>
+                <div class="swatch-body"><div class="swatch-top"><code>--line</code><span class="swatch-hex">rgba(33,26,22,.13)</span></div><p>Dividers and card borders.</p></div>
+              </div>
+              <div class="swatch">
+                <div class="swatch-color is-line"><span style="background:rgba(33,26,22,0.24)"></span></div>
+                <div class="swatch-body"><div class="swatch-top"><code>--line-strong</code><span class="swatch-hex">rgba(33,26,22,.24)</span></div><p>Control borders and stronger rules.</p></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="sg-group">
+            <div class="sg-group-head">
+              <h3>Pastel categories</h3>
+              <p>One tone per card, used as a category label. The icon sits in a 62%-white circle.</p>
+            </div>
+            <div class="swatch-grid">
+              <div class="swatch">
+                <div class="swatch-color" style="background:#dcc9ff"></div>
+                <div class="swatch-body"><div class="swatch-top"><code>--lilac</code><span class="swatch-hex">#DCC9FF</span></div><p>First category tone; icons and avatars.</p></div>
+              </div>
+              <div class="swatch">
+                <div class="swatch-color" style="background:#ffe27a"></div>
+                <div class="swatch-body"><div class="swatch-top"><code>--butter</code><span class="swatch-hex">#FFE27A</span></div><p>Attention tone; decision cards.</p></div>
+              </div>
+              <div class="swatch">
+                <div class="swatch-color" style="background:#a9e9f6"></div>
+                <div class="swatch-body"><div class="swatch-top"><code>--sky</code><span class="swatch-hex">#A9E9F6</span></div><p>Second category tone; avatars.</p></div>
+              </div>
+              <div class="swatch">
+                <div class="swatch-color" style="background:#c9f27d"></div>
+                <div class="swatch-body"><div class="swatch-top"><code>--lime</code><span class="swatch-hex">#C9F27D</span></div><p>Third category tone; confirmation accents.</p></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="sg-group">
+            <div class="sg-group-head">
+              <h3>Status</h3>
+              <p>Information only, never decoration.</p>
+            </div>
+            <div class="swatch-grid cols-3">
+              <div class="swatch">
+                <div class="swatch-color" style="background:#2b7a4b"></div>
+                <div class="swatch-body"><div class="swatch-top"><code>--green</code><span class="swatch-hex">#2B7A4B</span></div><p>Met, confirmed, live.</p></div>
+              </div>
+              <div class="swatch">
+                <div class="swatch-color" style="background:#a86200"></div>
+                <div class="swatch-body"><div class="swatch-top"><code>--amber</code><span class="swatch-hex">#A86200</span></div><p>At risk, pending, needs attention.</p></div>
+              </div>
+              <div class="swatch">
+                <div class="swatch-color" style="background:#b23a1e"></div>
+                <div class="swatch-body"><div class="swatch-top"><code>--red</code><span class="swatch-hex">#B23A1E</span></div><p>Missed, blocked, conflict.</p></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="sg-callout">
+            <div class="sg-callout-copy">
+              <span class="mock-section-label">Field recipe</span>
+              <h3>The field is a gradient, not a fill.</h3>
+              <p>Two radial highlights over a 155° linear gradient, fixed to the viewport. The cream sheet floats above it on a deep warm shadow.</p>
+            </div>
+            <div class="sg-field-swatch" aria-hidden="true"></div>
+            <pre class="sg-snippet">background:
+  radial-gradient(1200px 900px at 88% -6%, #ffb18b 0%, rgba(255,177,139,0) 58%),
+  radial-gradient(900px 700px at 0% 18%, #ff7942 0%, rgba(255,121,66,0) 54%),
+  linear-gradient(155deg, #f4511e 0%, #ff7842 48%, #ffb185 100%);
+background-attachment: fixed;</pre>
+          </div>
+        </div>
+      </section>
+
+      <section class="section paper-band" id="type">
+        <div class="container">
+          <div class="section-head split">
+            <div class="head-copy">
+              <span class="eyebrow">02 · Typography</span>
+              <h2>Three faces. <span class="serif">Three</span> jobs.</h2>
+            </div>
+            <p>Bricolage Grotesque sets the voice. DM Sans carries the reading. Instrument Serif italic marks the one phrase worth remembering. Load all three from Google Fonts; never add a fourth.</p>
+          </div>
+
+          <div class="font-grid">
+            <div class="font-card">
+              <span class="mock-section-label">Display · 700</span>
+              <div>
+                <p class="font-aa">Aa</p>
+                <h3>Bricolage Grotesque</h3>
+                <p>Headlines, card titles, and big numbers. Load 400–800; 700 does almost all the work. Set it tight.</p>
+              </div>
+              <div class="font-meta"><span>Google Fonts</span><span>fallback: DM Sans · system-ui</span></div>
+            </div>
+            <div class="font-card">
+              <span class="mock-section-label">Body · 400–700</span>
+              <div>
+                <p class="font-aa is-body">Aa</p>
+                <h3>DM Sans</h3>
+                <p>Every paragraph, label, button, and table. 400 for reading; 500–700 for interface text.</p>
+              </div>
+              <div class="font-meta"><span>Google Fonts</span><span>fallback: system-ui · Segoe UI</span></div>
+            </div>
+            <div class="font-card">
+              <span class="mock-section-label">Accent · italic</span>
+              <div>
+                <p class="font-aa is-serif">Aa</p>
+                <h3>Instrument Serif</h3>
+                <p>Italic only, for one or two words inside a display line. It is never a paragraph face.</p>
+              </div>
+              <div class="font-meta"><span>Google Fonts</span><span>fallback: Georgia · Times</span></div>
+            </div>
+          </div>
+
+          <div class="type-list" style="margin-top: clamp(30px, 3.6vw, 46px)">
+            <div class="type-row">
+              <div class="type-sample t-hero">Intent flows down.</div>
+              <div class="type-meta"><strong>Hero display</strong><span>clamp(50px, 6.1vw, 88px)</span><span>Bricolage 700 · -0.058em · 0.9</span></div>
+            </div>
+            <div class="type-row">
+              <div class="type-sample t-statement">Reality flows <span class="serif">back up</span>.</div>
+              <div class="type-meta"><strong>Statement</strong><span>clamp(44px, 6.5vw, 88px)</span><span>Bricolage 700 · -0.055em · 0.88</span></div>
+            </div>
+            <div class="type-row">
+              <div class="type-sample t-section">One cascade down.</div>
+              <div class="type-meta"><strong>Section</strong><span>clamp(38px, 5.3vw, 70px)</span><span>Bricolage 700 · -0.045em · 0.96</span></div>
+            </div>
+            <div class="type-row">
+              <div class="type-sample t-feature">Evidence and decisions travel together.</div>
+              <div class="type-meta"><strong>Feature</strong><span>clamp(24px, 2.4vw, 30px)</span><span>Bricolage 700 · -0.045em · 1.02</span></div>
+            </div>
+            <div class="type-row">
+              <div class="type-sample t-card">Every handoff is explicit.</div>
+              <div class="type-meta"><strong>Card title</strong><span>19–22px</span><span>Bricolage 700 · -0.045em · 1.02</span></div>
+            </div>
+            <div class="type-row">
+              <div class="type-sample t-lead">An operating model for the organization where agents do much of the delivery.</div>
+              <div class="type-meta"><strong>Lead</strong><span>clamp(17px, 1.5vw, 20px)</span><span>DM Sans 400 · 0 · 1.55</span></div>
+            </div>
+            <div class="type-row">
+              <div class="type-sample t-body">The model is five seats and two directions. Intent moves down through explicit artifacts; evidence moves up through the hub. Each seat owns one job and hands off one artifact.</div>
+              <div class="type-meta"><strong>Body</strong><span>16px</span><span>DM Sans 400 · 0 · 1.62</span></div>
+            </div>
+            <div class="type-row">
+              <div class="type-sample t-ui">Read the proposal · 5/6 covered · owner confirmed</div>
+              <div class="type-meta"><strong>Interface</strong><span>13–14px</span><span>DM Sans 600–700 · 0 · 1.2–1.45</span></div>
+            </div>
+            <div class="type-row">
+              <div class="type-sample t-label">The operating loop</div>
+              <div class="type-meta"><strong>Label</strong><span>10–11px</span><span>DM Sans 700 · 0.14–0.17em · uppercase</span></div>
+            </div>
+            <div class="type-row">
+              <div class="type-sample t-micro">Objective truth · FY26 · Q3</div>
+              <div class="type-meta"><strong>Micro</strong><span>11px</span><span>DM Sans 700 · 0.10–0.14em · uppercase</span></div>
+            </div>
+          </div>
+
+          <div class="sg-note-card">
+            <h3>Typesetting rules</h3>
+            <ul class="sg-note-list">
+              <li>Display type is tight and close: -0.045em to -0.058em tracking, 0.88–0.98 leading, and <code>text-wrap: balance</code>.</li>
+              <li>Reading copy is always DM Sans at 16px. Paragraphs run at 1.62 leading; interface text runs at 1.2–1.45.</li>
+              <li>Serif is an accent, never a sentence: one or two italic words, orange-strong on paper, white on orange.</li>
+              <li>Uppercase only for short labels, always with at least 0.10em tracking.</li>
+              <li>Numbers that align in columns get <code>font-variant-numeric: tabular-nums</code>.</li>
+              <li>Measures: 51ch for a hero sub, 62ch for a section intro, about 65ch for body copy.</li>
+            </ul>
+          </div>
+        </div>
+      </section>
+
+      <section class="section" id="shape">
+        <div class="container">
+          <div class="section-head split">
+            <div class="head-copy">
+              <span class="eyebrow">03 · Shape &amp; depth</span>
+              <h2>Soft edges. Shallow <span class="serif">shadow</span>.</h2>
+            </div>
+            <p>Radii are generous and shadows are warm-toned. Borders are hairlines at 13% ink; controls use 24%. The page should feel printed on thick paper, not layered in glass.</p>
+          </div>
+
+          <div class="sg-stack">
+            <div class="sg-demo">
+              <div class="sg-demo-head">
+                <h3>Radius ladder</h3>
+                <span class="sg-note">Tokens, the shell, and the pill</span>
+              </div>
+              <div class="radius-grid">
+                <div class="radius-tile"><div style="border-radius:12px"></div><span>12px · <code>--radius-sm</code></span></div>
+                <div class="radius-tile"><div style="border-radius:18px"></div><span>18px · <code>--radius-md</code></span></div>
+                <div class="radius-tile"><div style="border-radius:28px"></div><span>28px · <code>--radius-lg</code></span></div>
+                <div class="radius-tile"><div style="border-radius:44px"></div><span>44px · <code>--radius-xl</code></span></div>
+                <div class="radius-tile"><div style="border-radius:999px"></div><span>999px · pills</span></div>
+              </div>
+              <p class="sg-note">In practice: 6–16px inside mock UI, 19–27px on cards and mocks, 32–44px on panels and the shell, 999px on buttons, chips, and status pills.</p>
+            </div>
+
+            <div class="sg-cols">
+              <div class="sg-demo">
+                <div class="sg-demo-head"><h3>Shadows</h3><span class="sg-note">Warm, never gray</span></div>
+                <div class="shadow-grid">
+                  <div class="shadow-tile soft">Soft<br>0 12px 30px</div>
+                  <div class="shadow-tile panel">Panel<br>0 24px 60px</div>
+                  <div class="shadow-tile shell">Shell<br>0 40px 100px</div>
+                </div>
+              </div>
+              <div class="sg-demo">
+                <div class="sg-demo-head"><h3>Rules &amp; lines</h3><span class="sg-note">Hairlines separate</span></div>
+                <div class="line-demo">
+                  <div><span>--line</span><i></i></div>
+                  <div><span>--line-strong</span><i class="strong"></i></div>
+                  <p>A hairline at 13% ink divides content. A 24% line draws an edge around a control. Never use a hard gray or a 2px border for either.</p>
+                </div>
+              </div>
+            </div>
+
+            <div class="sg-demo">
+              <div class="sg-demo-head"><h3>The signature treatments</h3><span class="sg-note">Use one per section</span></div>
+              <div class="sg-demo-row">
+                <span class="chip">Tilted mock · -1.2deg</span>
+                <span class="chip">Floating label · -3deg</span>
+                <span class="chip">Floating label · +2deg</span>
+                <span class="chip">Peach halo blob</span>
+                <span class="chip">Hairline circle</span>
+              </div>
+              <p class="sg-note">Paper mocks rotate slightly, floating cards rotate a little more, and decorative blobs sit behind the composition. Keep them away from text and never animate the tilt.</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="section paper-band" id="components">
+        <div class="container">
+          <div class="section-head split">
+            <div class="head-copy">
+              <span class="eyebrow">04 · Components</span>
+              <h2>Built from the same <span class="serif">pieces</span>.</h2>
+            </div>
+            <p>These are the components that make separate pages feel like one product. Copy the recipe, keep the proportions, and let content set the height.</p>
+          </div>
+
+          <div class="sg-stack">
+            <div class="sg-cols">
+              <div class="sg-demo">
+                <div class="sg-demo-head"><h3>Buttons</h3><span class="sg-note">Pill · 48px min height</span></div>
+                <div class="sg-demo-row">
+                  <button type="button" class="btn btn-primary">Primary <svg class="arrow" width="15" height="15" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+                  <button type="button" class="btn btn-accent">Accent</button>
+                  <button type="button" class="btn btn-ghost">Ghost</button>
+                  <span class="sg-on-orange"><button type="button" class="btn btn-light">Light</button></span>
+                  <button type="button" class="btn btn-outline-dark">Outline</button>
+                  <button type="button" class="btn btn-ghost btn-sm">Small</button>
+                </div>
+                <p class="sg-note">14px, 700 weight, 13 × 22px padding. Hover lifts 2px; the arrow moves 3px. The primary button is ink; orange is the accent.</p>
+              </div>
+
+              <div class="sg-demo">
+                <div class="sg-demo-head"><h3>Labels &amp; links</h3><span class="sg-note">Small, spaced, earn their place</span></div>
+                <div class="sg-demo" style="padding:0;border:0;background:transparent">
+                  <span class="eyebrow">The operating loop</span>
+                  <a class="link-arrow" href="#tokens">Read the proposal
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                  </a>
+                  <span class="micro">Muted metadata sits at 12px with 0.02em tracking.</span>
+                </div>
+                <p class="sg-note">The eyebrow is 11px, 0.17em, with a 24px rule. The link arrow is 14px over a hairline underline.</p>
+              </div>
+            </div>
+
+            <div class="sg-demo">
+              <div class="sg-demo-head"><h3>Chips &amp; status</h3><span class="sg-note">Neutral labels; tinted status</span></div>
+              <div class="sg-demo-row">
+                <span class="chip">Meridian · Growth</span>
+                <span class="chip">FY26 · Q3</span>
+                <span class="chip">INT-014</span>
+                <span class="chip">3 teams</span>
+                <span class="status-pill good">✓ Confirmed</span>
+                <span class="status-pill warn">! At risk</span>
+                <span class="status-pill risk">× Blocked</span>
+                <span class="status-pill">Owner confirmed</span>
+              </div>
+              <div class="sg-demo-row">
+                <span class="status-dot"></span><span class="sg-note">Met</span>
+                <span class="status-dot warn"></span><span class="sg-note">At risk</span>
+                <span class="status-dot risk"></span><span class="sg-note">Blocked</span>
+                <span class="live-dot"></span><span class="sg-note">Live</span>
+              </div>
+              <p class="sg-note">Chips are cream with a hairline border. Status pills tint their own hue at 10–14% opacity, repeat the status color in the text, and carry a symbol (✓ ! ×) so color is never the only signal.</p>
+            </div>
+
+            <div class="sg-demo">
+              <div class="sg-demo-head"><h3>Pastel category cards</h3><span class="sg-note">One tone per card</span></div>
+              <div class="sg-pastel-grid">
+                <article class="p-card">
+                  <span class="p-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="12" cy="12" r="4" stroke="currentColor" stroke-width="1.7"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg></span>
+                  <h3>Field</h3>
+                  <p>The orange gradient the whole page sits on. Use it as a ground, not as a text color.</p>
+                </article>
+                <article class="p-card">
+                  <span class="p-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M6 3h8l4 4v14H6V3Z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><path d="M14 3v4h4M9 12h6M9 16h6" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg></span>
+                  <h3>Paper</h3>
+                  <p>Cream and paper carry the reading. A raised panel gets a hairline and a shallow warm shadow.</p>
+                </article>
+                <article class="p-card">
+                  <span class="p-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 3 5 20l7-4 7 4-7-17Z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></svg></span>
+                  <h3>Ink</h3>
+                  <p>Near-black carries headlines and the occasional contrast panel. It is never pure black.</p>
+                </article>
+                <article class="p-card">
+                  <span class="p-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="8" cy="9" r="3" stroke="currentColor" stroke-width="1.7"/><circle cx="16" cy="9" r="3" stroke="currentColor" stroke-width="1.7"/><circle cx="8" cy="17" r="3" stroke="currentColor" stroke-width="1.7"/><circle cx="16" cy="17" r="3" stroke="currentColor" stroke-width="1.7"/></svg></span>
+                  <h3>Pastel</h3>
+                  <p>Four tones label four categories. One per card, no border, and a white-circle icon.</p>
+                </article>
+              </div>
+            </div>
+
+            <div class="sg-demo">
+              <div class="sg-demo-head"><h3>Surfaces</h3><span class="sg-note">Choose the role, then the treatment</span></div>
+              <div class="sg-card-pair">
+                <div class="role-card">
+                  <span class="role-icon"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="9" cy="8" r="3.2" stroke="currentColor" stroke-width="1.6"/><path d="M3.5 19c.8-3.2 2.9-4.8 5.5-4.8s4.7 1.6 5.5 4.8" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><circle cx="17" cy="9" r="2.4" stroke="currentColor" stroke-width="1.6"/><path d="M15.5 14.6c2.4-.3 4.2 1.1 5 4.4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></span>
+                  <span class="role-label">Paper card</span>
+                  <h3>Intent owner</h3>
+                  <p>Reading content lives on paper: one hairline, one radius, no shadow unless the card floats.</p>
+                  <span class="role-stop">Hands off <span>INT-014</span></span>
+                </div>
+                <div class="role-card dark-demo">
+                  <span class="role-icon"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="4" y="7" width="16" height="12" rx="3" stroke="currentColor" stroke-width="1.6"/><path d="M8 3v4M16 3v4M4 12h16" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></span>
+                  <span class="role-label">Ink card</span>
+                  <h3>Decision record</h3>
+                  <p>An ink panel marks a contrast moment: a decision, a closing statement, or the flow in motion.</p>
+                  <span class="role-stop">Confirmed by <span>Marcus Lee</span></span>
+                </div>
+              </div>
+            </div>
+
+            <div class="sg-cols">
+              <div class="sg-demo">
+                <div class="sg-demo-head"><h3>Data primitives</h3><span class="sg-note">Rings, meters, dots</span></div>
+                <div class="sg-demo-row">
+                  <div class="ring" style="--p:72"><span>72%</span></div>
+                  <div class="ring risk" style="--p:45"><span>45%</span></div>
+                  <div class="ring good" style="--p:92"><span>92%</span></div>
+                  <div class="ring sm" style="--p:64"><span>64%</span></div>
+                </div>
+                <div class="sg-meter-list">
+                  <div class="sg-meter-row"><span>Orange</span><div class="meter"><span style="width:72%"></span></div></div>
+                  <div class="sg-meter-row"><span>Amber</span><div class="meter warn"><span style="width:45%"></span></div></div>
+                  <div class="sg-meter-row"><span>Green</span><div class="meter good"><span style="width:92%"></span></div></div>
+                </div>
+                <p class="sg-note">Rings use a conic-gradient with a paper-colored core. Meters are 5px tall and use the same three status colors.</p>
+              </div>
+
+              <div class="sg-demo">
+                <div class="sg-demo-head"><h3>Type in the interface</h3><span class="sg-note">Tiny, but real</span></div>
+                <div class="role-card" style="min-height:0">
+                  <span class="role-label">Mock label · 11px</span>
+                  <h3 style="font-size:16px">Objective truth</h3>
+                  <p style="font-size:11px">Reading in a mock is still DM Sans. Numbers get tabular figures. Labels are uppercase and spaced.</p>
+                  <span class="role-stop">Scale <span>11 / 12 / 16px</span></span>
+                </div>
+                <p class="sg-note">Mock UI uses 11px labels, 11–16px names and values, and 11px metadata. The sizes are small but stay above the 11px floor so they remain legible.</p>
+              </div>
+            </div>
+
+            <div class="sg-demo wide">
+              <div class="sg-demo-head"><h3>The product mock</h3><span class="sg-note">The signature move</span></div>
+              <div class="sg-mock">
+                <div class="mock-bar">
+                  <span class="mock-brand">
+                    <span class="mini-mark" aria-hidden="true">
+                      <svg width="11" height="11" viewBox="0 0 24 24" fill="none"><path d="M4 16.5C7 9.5 17 9.5 20 16.5" stroke="#f7f0e4" stroke-width="2.5" stroke-linecap="round"/><circle cx="5" cy="16.5" r="2" fill="#f7f0e4"/><circle cx="19" cy="16.5" r="2" fill="#f7f0e4"/></svg>
+                    </span>
+                    throughline
+                  </span>
+                  <span class="chip">FY26 · Q3</span>
+                  <span class="mock-portfolio">Meridian · Growth</span>
+                </div>
+
+                <div class="goal-pulse">
+                  <div>
+                    <span class="label">Objective truth</span>
+                    <h3>Grow qualified pipeline</h3>
+                    <p>5 of 6 components covered <span class="delta up">↑ 12%</span></p>
+                  </div>
+                  <div class="ring risk" style="--p:72" aria-hidden="true"><span>72%</span></div>
+                </div>
+
+                <div class="hero-lower">
+                  <div class="initiative-list">
+                    <span class="label">In flight</span>
+                    <div class="initiative-row">
+                      <span class="status-dot"></span>
+                      <div><span class="initiative-name">Activation onboarding</span><span class="initiative-team">Growth · 4 agents</span></div>
+                      <span class="initiative-value">86%</span>
+                    </div>
+                    <div class="initiative-row">
+                      <span class="status-dot"></span>
+                      <div><span class="initiative-name">Lifecycle experiments</span><span class="initiative-team">Lifecycle · 6 agents</span></div>
+                      <span class="initiative-value">74%</span>
+                    </div>
+                    <div class="initiative-row">
+                      <span class="status-dot warn"></span>
+                      <div><span class="initiative-name">Partner referral flow</span><span class="initiative-team">Partners · 3 agents</span></div>
+                      <span class="initiative-value">31%</span>
+                    </div>
+                  </div>
+                  <div class="decision-mini">
+                    <span class="label">Needs a decision</span>
+                    <h4>Ship the smaller scope?</h4>
+                    <p>Evidence supports a staged release. The intent owner confirms by Friday.</p>
+                    <div class="mini-options" aria-hidden="true"><span class="active">A</span><span>B</span><span>C</span></div>
+                    <span class="mini-btn">Review option brief →</span>
+                  </div>
+                </div>
+
+                <div class="mock-foot">
+                  <span><strong>0</strong> status reports</span>
+                  <span><strong>14</strong> executions · <strong>1</strong> decision · <strong>1</strong> confirmation</span>
+                </div>
+              </div>
+              <p class="sg-note">The product mock is the most characteristic move in the system: real-looking UI inside an editorial sheet, built from paper panels, small type, rings, meters, and real labels.</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="section" id="layout">
+        <div class="container">
+          <div class="section-head split">
+            <div class="head-copy">
+              <span class="eyebrow">05 · Layout &amp; rhythm</span>
+              <h2>Wide shell. Narrow <span class="serif">measure</span>.</h2>
+            </div>
+            <p>The shell is 1460px at most; the container is 1180px; the reading measure is 51–65ch. Sections breathe at 68–124px, and card grids sit on a 10–14px gap.</p>
+          </div>
+
+          <div class="shell-diagram">
+            <span class="diagram-tag on-field">body · orange field</span>
+            <div class="diagram-shell">
+              <span class="diagram-tag">.site-shell · max 1460px · radius clamp(24px, 3vw, 42px)</span>
+              <div class="diagram-container">
+                <span class="diagram-tag">.container · max 1180px · gutter clamp(40px, 7vw, 112px)</span>
+                <div class="diagram-section">
+                  <span class="diagram-tag">.section · padding-block clamp(68px, 8.5vw, 124px)</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="sg-spec-card">
+            <div class="sg-demo-head" style="margin-bottom:12px"><h3>Spacing &amp; measures</h3><span class="sg-note">The whole rhythm</span></div>
+            <div class="spec-table">
+              <div class="spec-row head"><span>Token</span><span>Value</span><span>Use</span></div>
+              <div class="spec-row"><code>Page field</code><span>14–24px top · 18–28px bottom · 16px sides</span><span>Space between the viewport edge and the sheet.</span></div>
+              <div class="spec-row"><code>Shell radius</code><span>clamp(24px, 3vw, 42px)</span><span>One cream sheet floating on the field.</span></div>
+              <div class="spec-row"><code>Container</code><span>min(1180px, 100% - clamp(40px, 7vw, 112px))</span><span>Content width inside the shell.</span></div>
+              <div class="spec-row"><code>Section</code><span>clamp(68px, 8.5vw, 124px)</span><span>Block padding between major sections.</span></div>
+              <div class="spec-row"><code>Tight section</code><span>clamp(42px, 5vw, 68px)</span><span>Denser bands and closing panels.</span></div>
+              <div class="spec-row"><code>Card gap</code><span>10–14px</span><span>Pastel cards, role cards, mock panels.</span></div>
+              <div class="spec-row"><code>Split gap</code><span>clamp(24px, 5vw, 72px)</span><span>Headline and supporting paragraph.</span></div>
+              <div class="spec-row"><code>Card padding</code><span>18–26px</span><span>Editorial cards; 10–16px inside mocks.</span></div>
+              <div class="spec-row"><code>Breakpoints</code><span>1120 · 920 · 760 · 620 · 420</span><span>Grids collapse to one column at 760px.</span></div>
+            </div>
+            <p class="sg-note" style="margin-top:12px">Card grids run 2–5 equal columns and collapse to one below 760px. Split heads run about 1.1 / 0.9. Body text stays left-aligned except in a closing CTA panel.</p>
+          </div>
+        </div>
+      </section>
+
+      <section class="section paper-band" id="motion">
+        <div class="container">
+          <div class="section-head split">
+            <div class="head-copy">
+              <span class="eyebrow">06 · Motion &amp; voice</span>
+              <h2>Quiet motion. Plain <span class="serif">words</span>.</h2>
+            </div>
+            <p>Movement is functional: a lift, a pulse, a scene change. Nothing loops for decoration. The writing is just as restrained: active voice, concrete numbers, short sentences.</p>
+          </div>
+
+          <div class="sg-cols">
+            <div class="sg-demo">
+              <div class="sg-demo-head"><h3>Motion</h3><span class="sg-note">Fast, warm, optional</span></div>
+              <div class="sg-motion-grid">
+                <div class="sg-motion-tile">
+                  <span class="mock-section-label">Control · 0.2s</span>
+                  <button type="button" class="btn btn-accent btn-sm">Hover me</button>
+                  <p>Background, color, border, and transform share one 0.2s ease.</p>
+                </div>
+                <div class="sg-motion-tile">
+                  <span class="mock-section-label">Pulse · 2.8s</span>
+                  <span class="live-dot big"></span>
+                  <p>A live status dot pulses once every 2.8 seconds. Use it for live data only.</p>
+                </div>
+                <div class="sg-motion-tile">
+                  <span class="mock-section-label">Focus · 3px</span>
+                  <button type="button" class="btn btn-ghost btn-sm">Focus me</button>
+                  <p>A 3px ink outline at a 3px offset. Selection is orange with off-white text.</p>
+                </div>
+              </div>
+              <p class="sg-note">Panels and scene changes use 0.45s ease. Under <code>prefers-reduced-motion</code>, every animation and transition collapses to 0.001ms.</p>
+            </div>
+
+            <div class="sg-demo">
+              <div class="sg-demo-head"><h3>Voice</h3><span class="sg-note">Say the thing</span></div>
+              <ul class="sg-voice-list">
+                <li>Write from the reader's side and name the action: “Read the proposal”, not “Learn more”.</li>
+                <li>Use concrete numbers as proof: “0 status reports”, “5 of 6 components covered”.</li>
+                <li>Prefer active voice and short sentences. State what happens, then stop.</li>
+                <li>Keep labels literal. If a control says “Confirm”, the result says “Confirmed”.</li>
+              </ul>
+              <div class="sg-swap">
+                <div><strong>Before</strong>Learn more about our solution.</div>
+                <div><strong>After</strong>Follow one intent end to end.</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="section" id="tokens">
+        <div class="container">
+          <div class="section-head split">
+            <div class="head-copy">
+              <span class="eyebrow">07 · Copy &amp; reuse</span>
+              <h2>Start from the same <span class="serif">tokens</span>.</h2>
+            </div>
+            <p>Copy these three blocks into a new page, load the three Google Fonts, and keep the light theme explicit. Then build sections from the components above.</p>
+          </div>
+
+          <div class="code-wrap">
+            <div class="code-head">
+              <span>tokens.css</span>
+              <button type="button" class="code-copy" data-copy="code-tokens">Copy CSS</button>
+            </div>
+            <pre class="code-block"><code id="code-tokens"><span class="c">/* Throughline tokens · v1.0
+   Single warm theme. Every color is explicit. */</span>
+
+:root {
+  color-scheme: light;
+  --orange: #f4511e;
+  --orange-strong: #d73908;
+  --orange-soft: #ff8b5e;
+  --peach: #ffd8c4;
+  --cream: #f7f0e4;
+  --paper: #fffaf2;
+  --white: #fffdf8;
+  --ink: #211a16;
+  --ink-2: #4b3c33;
+  --muted: #5f5046;
+  --line: rgba(33, 26, 22, 0.13);
+  --line-strong: rgba(33, 26, 22, 0.24);
+  --lilac: #dcc9ff;
+  --butter: #ffe27a;
+  --sky: #a9e9f6;
+  --lime: #c9f27d;
+  --green: #2b7a4b;
+  --amber: #a86200;
+  --red: #b23a1e;
+  --shadow: 0 24px 60px rgba(88, 33, 8, 0.14);
+  --shadow-soft: 0 12px 30px rgba(88, 33, 8, 0.08);
+  --radius-xl: 44px;
+  --radius-lg: 28px;
+  --radius-md: 18px;
+  --radius-sm: 12px;
+  --font-display: "Bricolage Grotesque", "DM Sans", system-ui, sans-serif;
+  --font-body: "DM Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-serif: "Instrument Serif", Georgia, "Times New Roman", serif;
+  --max: 1180px;
+}</code></pre>
+          </div>
+
+          <div class="code-wrap">
+            <div class="code-head">
+              <span>foundation.css</span>
+              <button type="button" class="code-copy" data-copy="code-foundation">Copy CSS</button>
+            </div>
+            <pre class="code-block"><code id="code-foundation"><span class="c">/* Base, shell, type, and the core components. */</span>
+
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+body {
+  margin: 0;
+  background: var(--orange);
+  color: var(--ink);
+  font-family: var(--font-body);
+  font-size: 16px;
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+body, h1, h2, h3, h4, p, ul, ol { margin: 0; }
+ul, ol { padding: 0; }
+a { color: inherit; }
+button, input, textarea, select { font: inherit; }
+button { cursor: pointer; }
+svg { display: block; max-width: 100%; }
+::selection { background: var(--orange); color: var(--white); }
+:focus-visible { outline: 3px solid var(--ink); outline-offset: 3px; }
+
+h1, h2, h3, h4 {
+  font-family: var(--font-display);
+  font-weight: 700;
+  letter-spacing: -0.045em;
+  line-height: 0.98;
+  text-wrap: balance;
+}
+p { line-height: 1.62; }
+.serif {
+  font-family: var(--font-serif);
+  font-style: italic;
+  font-weight: 400;
+  letter-spacing: -0.012em;
+  color: var(--orange-strong);
+}
+
+.page-frame {
+  min-height: 100vh;
+  padding-top: clamp(14px, 2vw, 24px);
+  padding-bottom: clamp(18px, 2.4vw, 28px);
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  background:
+    radial-gradient(1200px 900px at 88% -6%, #ffb18b 0%, rgba(255,177,139,0) 58%),
+    radial-gradient(900px 700px at 0% 18%, #ff7942 0%, rgba(255,121,66,0) 54%),
+    linear-gradient(155deg, #f4511e 0%, #ff7842 48%, #ffb185 100%);
+  background-attachment: fixed;
+}
+.site-shell {
+  width: 100%;
+  max-width: 1460px;
+  margin: 0 auto;
+  background: var(--cream);
+  border-radius: clamp(24px, 3vw, 42px);
+  box-shadow: 0 40px 100px rgba(92, 28, 4, 0.24);
+  overflow: hidden;
+}
+.container {
+  width: min(var(--max), calc(100% - clamp(40px, 7vw, 112px)));
+  margin-inline: auto;
+  min-width: 0;
+}
+.section { padding-block: clamp(68px, 8.5vw, 124px); }
+.section-tight { padding-block: clamp(42px, 5vw, 68px); }
+
+.eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--orange-strong);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.17em;
+  line-height: 1.2;
+  text-transform: uppercase;
+}
+.eyebrow::before {
+  content: "";
+  width: 24px;
+  height: 2px;
+  border-radius: 2px;
+  background: currentColor;
+}
+.section-head {
+  display: grid;
+  gap: 18px;
+  max-width: 790px;
+  margin-bottom: clamp(34px, 4.6vw, 58px);
+}
+.section-head.split {
+  max-width: none;
+  grid-template-columns: minmax(0, 1.12fr) minmax(0, 0.88fr);
+  align-items: end;
+  gap: clamp(24px, 5vw, 72px);
+}
+.section-head h2 { font-size: clamp(38px, 5.3vw, 70px); line-height: 0.96; }
+.section-head p {
+  max-width: 62ch;
+  color: var(--ink-2);
+  font-size: clamp(16px, 1.5vw, 19px);
+}
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-height: 48px;
+  padding: 13px 22px;
+  border: 1px solid transparent;
+  border-radius: 999px;
+  background: none;
+  color: var(--ink);
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1.2;
+  text-decoration: none;
+  transition: background 0.2s ease, color 0.2s ease,
+              border-color 0.2s ease, transform 0.2s ease;
+}
+.btn:hover { transform: translateY(-2px); }
+.btn-primary { background: var(--ink); color: var(--cream); }
+.btn-primary:hover { background: var(--orange-strong); color: var(--white); }
+.btn-accent { background: var(--orange); color: var(--ink); }
+.btn-accent:hover { background: var(--ink); color: var(--cream); }
+.btn-ghost { border-color: var(--line-strong); color: var(--ink); }
+.btn-ghost:hover { background: var(--ink); color: var(--cream); }
+.btn-sm { min-height: 40px; padding: 10px 17px; font-size: 13px; }
+
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 9px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--cream);
+  color: var(--ink-2);
+  font-size: 11px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.status-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 8px;
+  border-radius: 999px;
+  background: rgba(33, 26, 22, 0.07);
+  color: var(--ink-2);
+  font-size: 11px;
+  font-weight: 700;
+}
+.status-pill.good { background: rgba(43, 122, 75, 0.12); color: var(--green); }
+.status-pill.warn { background: rgba(168, 98, 0, 0.13); color: var(--amber); }
+.status-pill.risk { background: rgba(178, 58, 30, 0.12); color: var(--red); }
+
+.ring {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 64px;
+  height: 64px;
+  border-radius: 50%;
+  background: conic-gradient(var(--orange) calc(var(--p, 0) * 1%),
+              rgba(33, 26, 22, 0.09) 0);
+}
+.ring::before {
+  content: "";
+  position: absolute;
+  inset: 7px;
+  border-radius: 50%;
+  background: var(--cream);
+}
+.ring span {
+  position: relative;
+  font-family: var(--font-display);
+  font-size: 16px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.ring.risk { background: conic-gradient(var(--amber) calc(var(--p, 0) * 1%),
+              rgba(33, 26, 22, 0.09) 0); }
+.ring.good { background: conic-gradient(var(--green) calc(var(--p, 0) * 1%),
+              rgba(33, 26, 22, 0.09) 0); }
+
+.meter {
+  height: 5px;
+  overflow: hidden;
+  border-radius: 99px;
+  background: rgba(33, 26, 22, 0.09);
+}
+.meter > span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--orange);
+}
+.meter.warn > span { background: var(--amber); }
+.meter.good > span { background: var(--green); }</code></pre>
+          </div>
+
+          <div class="code-wrap">
+            <div class="code-head">
+              <span>page.html</span>
+              <button type="button" class="code-copy" data-copy="code-markup">Copy HTML</button>
+            </div>
+            <pre class="code-block"><code id="code-markup"><span class="c">&lt;!-- Load the three faces once, in the head. --&gt;</span>
+&lt;link rel="preconnect" href="https://fonts.googleapis.com"&gt;
+&lt;link rel="preconnect" href="https://fonts.gstatic.com" crossorigin&gt;
+&lt;link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400..800&amp;family=DM+Sans:ital,opsz,wght@0,9..40,400..700;1,9..40,400..700&amp;family=Instrument+Serif:ital@0;1&amp;display=swap" rel="stylesheet"&gt;
+
+&lt;div class="page-frame"&gt;
+  &lt;div class="site-shell"&gt;
+    &lt;main&gt;
+      &lt;section class="section"&gt;
+        &lt;div class="container"&gt;
+          &lt;div class="section-head split"&gt;
+            &lt;div class="head-copy"&gt;
+              &lt;span class="eyebrow"&gt;The operating loop&lt;/span&gt;
+              &lt;h2&gt;One cascade down. Two &lt;span class="serif"&gt;paths back up&lt;/span&gt;.&lt;/h2&gt;
+            &lt;/div&gt;
+            &lt;p&gt;Intent moves down through explicit artifacts. Evidence moves up through the hub.&lt;/p&gt;
+          &lt;/div&gt;
+          &lt;!-- Cards, panels, and product mocks go here. --&gt;
+        &lt;/div&gt;
+      &lt;/section&gt;
+    &lt;/main&gt;
+  &lt;/div&gt;
+&lt;/div&gt;</code></pre>
+          </div>
+        </div>
+      </section>
+
+      <section class="section paper-band" id="rules">
+        <div class="container">
+          <div class="section-head">
+            <span class="eyebrow">08 · The rules</span>
+            <h2>Keep the <span class="serif">family</span> resemblance.</h2>
+            <p>Five habits keep new pages inside the system. Five shortcuts break it.</p>
+          </div>
+
+          <div class="sg-rules">
+            <div class="sg-rule-card">
+              <h3>Do</h3>
+              <ul class="sg-rule-list">
+                <li><span class="rule-mark do" aria-hidden="true">✓</span>Keep orange as the field and the accent; read on cream, paper, or ink.</li>
+                <li><span class="rule-mark do" aria-hidden="true">✓</span>Choose one pastel per card and one treatment per role.</li>
+                <li><span class="rule-mark do" aria-hidden="true">✓</span>Use hairline rules and generous space instead of heavy borders.</li>
+                <li><span class="rule-mark do" aria-hidden="true">✓</span>Set product mocks in small UI type with real labels and tabular numbers.</li>
+                <li><span class="rule-mark do" aria-hidden="true">✓</span>Let one serif phrase carry the emotion in a heading.</li>
+              </ul>
+            </div>
+            <div class="sg-rule-card">
+              <h3>Don't</h3>
+              <ul class="sg-rule-list">
+                <li><span class="rule-mark dont" aria-hidden="true">×</span>Add a second accent hue, a dark mode, or a fourth design typeface.</li>
+                <li><span class="rule-mark dont" aria-hidden="true">×</span>Set body copy in Bricolage or in orange on cream.</li>
+                <li><span class="rule-mark dont" aria-hidden="true">×</span>Use pure white, pure black, or a neutral gray.</li>
+                <li><span class="rule-mark dont" aria-hidden="true">×</span>Give every card a border, a shadow, and a fill at once.</li>
+                <li><span class="rule-mark dont" aria-hidden="true">×</span>Uppercase a sentence, or space lowercase display type loosely.</li>
+              </ul>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer class="footer">
+      <div class="container">
+        <div class="footer-grid">
+          <div class="footer-brand">
+            <a class="brand" href="#top">
+              <span class="brand-mark" aria-hidden="true">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
+                  <path d="M4 16.5C7 9.5 17 9.5 20 16.5" stroke="#f7f0e4" stroke-width="2" stroke-linecap="round"/>
+                  <circle cx="5" cy="16.5" r="1.7" fill="#f7f0e4"/>
+                  <circle cx="19" cy="16.5" r="1.7" fill="#f7f0e4"/>
+                </svg>
+              </span>
+              Throughline
+            </a>
+            <p>The shared style guide for the Throughline overview and operating model. Warm light, one theme, explicit tokens.</p>
+          </div>
+          <div class="footer-links">
+            <a href="#color">Color</a>
+            <a href="#type">Typography</a>
+            <a href="#components">Components</a>
+            <a href="#tokens">Tokens</a>
+          </div>
+        </div>
+        <div class="footer-bottom">
+          <span class="footer-mark"><span></span> Working name · Style guide v1.0</span>
+          <span>Warm light · one theme · explicit colors</span>
+        </div>
+      </div>
+    </footer>
+  </div>
+</div>
+
+<script>
+(() => {
+  document.querySelectorAll('[data-copy]').forEach((btn) => {
+    btn.addEventListener('click', async () => {
+      const target = document.getElementById(btn.dataset.copy);
+      if (!target) return;
+      const text = target.innerText;
+      let copied = false;
+      try {
+        await navigator.clipboard.writeText(text);
+        copied = true;
+      } catch (error) {
+        const range = document.createRange();
+        range.selectNodeContents(target);
+        const selection = window.getSelection();
+        selection.removeAllRanges();
+        selection.addRange(range);
+      }
+      const original = btn.textContent;
+      btn.textContent = copied ? 'Copied' : 'Selected';
+      window.setTimeout(() => { btn.textContent = original; }, 1600);
+    });
+  });
+})();
+</script>
+</body>
+</html>
