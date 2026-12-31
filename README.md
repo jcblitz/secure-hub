@@ -36,9 +36,9 @@ Supported formats are documented in [Supported sources](docs/supported.md).
 
 | Findings dashboard | Finding detail |
 | --- | --- |
-| ![Findings dashboard](docs/assets/findings.svg) | ![Finding detail](docs/assets/finding-detail.svg) |
+| ![Findings dashboard](docs/assets/findings.jpeg) | ![Finding detail](docs/assets/finding-detail.jpeg) |
 
-![Target import](docs/assets/target-import.svg)
+![Target import](docs/assets/target-import.jpeg)
 
 Replace the placeholder files in `docs/assets/` with real screenshots.
 
