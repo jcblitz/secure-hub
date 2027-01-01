@@ -139,6 +139,9 @@ See [Supported sources](docs/supported.md) for the full identity, reconciliation
 - [Agent workflow](docs/agent-workflow.md) — end-to-end remediation and verification loop for
   coding agents.
 - [AI harness design](docs/ai-harness.md) — proposed agent task runtime design.
+- [Universal vulnerability model](docs/universal-vulnerability-model.md) — proposed source-format-agnostic model for weaknesses, vulnerabilities, and findings.
+- [Prioritization and remediation proposal](docs/prioritization-remediation-proposal.md) — proposal to maximize prioritization and remediation value with a decision-first policy, enrichment, and verification loop.
+- [Prioritization implementation plan](intent/prioritization-remediation/high-level-intent.md) — reviewable vision and phased execution plan (with low-level plan and traceability).
 
 ## Development
 
