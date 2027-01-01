@@ -24,6 +24,8 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
       status: input.status,
       verificationStatus: input.verification_status,
       note: input.note,
+      riskAcceptedUntil: input.risk_accepted_until,
+      riskAcceptedReason: input.risk_accepted_reason,
     });
     return Response.json({ ...detail, agent: agentContext(detail) });
   } catch (error) {

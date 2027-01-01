@@ -11,10 +11,13 @@ import {
 } from "lucide-react";
 import { clsx } from "clsx";
 import { getFindingStats, listFindings, getTargetsForFilter, getLabelsForFilter, getToolsForFilter } from "@/lib/findings/service";
+import { getQueueLaneCounts, listQueue } from "@/lib/decisions/service";
+import { queueFiltersFromSearchParams } from "@/lib/decisions/filters";
+import { PriorityQueueTable } from "@/components/priority-queue-table";
 import { listLabels, listTargets } from "@/lib/catalog/service";
 import { filtersFromSearchParams } from "@/lib/findings/filters";
 import { searchParamsFromRecord, withSearchParams } from "@/lib/url";
-import { Badge, Card, EmptyState, PageHeader, StatCard, buttonClass } from "@/components/ui";
+import { Badge, Card, EmptyState, PageHeader, StatCard, buttonClass, inputClass, selectClass } from "@/components/ui";
 import { FilterBar } from "@/components/filter-bar";
 import { FindingsTable } from "@/components/findings-table";
 import { Pagination } from "@/components/pagination";
@@ -24,9 +27,19 @@ export const dynamic = "force-dynamic";
 export const metadata = { title: "Findings" };
 
 const VIEWS = [
+  { id: "queue", label: "Priority queue" },
   { id: "findings", label: "All findings" },
   { id: "targets", label: "By target" },
   { id: "labels", label: "By label" },
+];
+
+const LANE_CARDS = [
+  { id: "act_now", label: "Act now", accent: "text-critical" },
+  { id: "fix_now", label: "Fix now", accent: "text-high" },
+  { id: "verify", label: "Verify", accent: "text-accent-ink" },
+  { id: "validate", label: "Validate", accent: "text-medium" },
+  { id: "plan", label: "Plan", accent: "text-ink" },
+  { id: "monitor", label: "Monitor", accent: "text-muted" },
 ];
 
 export default async function FindingsPage({
@@ -35,10 +48,12 @@ export default async function FindingsPage({
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
   const params = searchParamsFromRecord(await searchParams);
-  const view = params.get("view") ?? "findings";
+  const requestedView = params.get("view");
+  const view = VIEWS.some((entry) => entry.id === requestedView) ? requestedView! : "queue";
   const filters = filtersFromSearchParams(params);
+  const queueFilters = queueFiltersFromSearchParams(params);
 
-  const [result, stats, targets, labels, tools, targetRows, labelRows] = await Promise.all([
+  const [result, stats, targets, labels, tools, targetRows, labelRows, queueResult, laneCounts] = await Promise.all([
     listFindings(filters),
     getFindingStats(filters),
     getTargetsForFilter(),
@@ -46,6 +61,8 @@ export default async function FindingsPage({
     getToolsForFilter(),
     listTargets(filters.campaign),
     listLabels(filters.campaign),
+    view === "queue" ? listQueue(queueFilters) : Promise.resolve(null),
+    view === "queue" ? getQueueLaneCounts(queueFilters) : Promise.resolve(null),
   ]);
 
   const totals = stats ?? {
@@ -55,6 +72,7 @@ export default async function FindingsPage({
     medium: 0,
     low: 0,
     info: 0,
+    unscored: 0,
     open: 0,
     confirmed: 0,
     inProgress: 0,
@@ -89,11 +107,11 @@ export default async function FindingsPage({
 
       <div className="mb-3 flex flex-wrap items-center gap-1 rounded-xl border border-line bg-surface p-1">
         {VIEWS.map((entry) => {
-          const active = view === entry.id || (entry.id === "findings" && !params.get("view"));
+          const active = view === entry.id;
           return (
             <Link
               key={entry.id}
-              href={withSearchParams(params, { view: entry.id === "findings" ? null : entry.id, page: null })}
+              href={`/findings${withSearchParams(params, { view: entry.id === "queue" ? null : entry.id, page: null })}`}
               className={clsx(
                 "rounded-lg px-3 py-1.5 text-xs font-medium transition-colors",
                 active ? "bg-accent-soft text-accent-ink" : "text-muted hover:bg-canvas hover:text-ink",
@@ -105,14 +123,103 @@ export default async function FindingsPage({
         })}
       </div>
 
-      <div className="mb-4 grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-6">
-        <StatCard label="Total findings" value={totals.total} icon={<Layers size={16} />} />
-        <StatCard label="Open" value={openCount} icon={<CircleDot size={16} />} accent="text-medium" />
-        <StatCard label="Critical" value={totals.critical} icon={<Siren size={16} />} accent="text-critical" />
-        <StatCard label="High" value={totals.high} icon={<AlertTriangle size={16} />} accent="text-high" />
-        <StatCard label="Medium" value={totals.medium} icon={<AlertCircle size={16} />} accent="text-medium" />
-        <StatCard label="Low" value={totals.low} icon={<Info size={16} />} accent="text-low" />
-      </div>
+      {view === "queue" ? (
+        <div className="mb-4 grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-6">
+          {LANE_CARDS.map((lane) => (
+            <StatCard
+              key={lane.id}
+              label={lane.label}
+              value={laneCounts?.[lane.id] ?? 0}
+              accent={lane.accent}
+            />
+          ))}
+        </div>
+      ) : (
+        <div className="mb-4 grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-6">
+          <StatCard label="Total findings" value={totals.total} icon={<Layers size={16} />} />
+          <StatCard label="Open" value={openCount} icon={<CircleDot size={16} />} accent="text-medium" />
+          <StatCard label="Critical" value={totals.critical} icon={<Siren size={16} />} accent="text-critical" />
+          <StatCard label="High" value={totals.high} icon={<AlertTriangle size={16} />} accent="text-high" />
+          <StatCard label="Medium" value={totals.medium} icon={<AlertCircle size={16} />} accent="text-medium" />
+          <StatCard label="Low" value={totals.low} icon={<Info size={16} />} accent="text-low" />
+          {totals.unscored ? (
+            <StatCard label="Unscored" value={totals.unscored} icon={<Info size={16} />} accent="text-muted" />
+          ) : null}
+        </div>
+      )}
+
+      {view === "queue" ? (
+        <>
+          <form
+            method="get"
+            action="/findings"
+            className="mb-4 rounded-xl border border-line bg-surface p-3 shadow-[0_1px_2px_rgba(16,24,40,0.03)]"
+          >
+            <input type="hidden" name="view" value="queue" />
+            {params.get("campaign") ? <input type="hidden" name="campaign" value={params.get("campaign")!} /> : null}
+            <div className="flex flex-wrap items-center gap-2">
+              <select name="lane" defaultValue={params.get("lane") ?? ""} className={selectClass}>
+                <option value="">All active lanes</option>
+                {["act_now", "fix_now", "verify", "validate", "plan", "monitor"].map((lane) => (
+                  <option key={lane} value={lane}>{lane.replaceAll("_", " ")}</option>
+                ))}
+              </select>
+              <select name="target" defaultValue={params.get("target") ?? ""} className={selectClass}>
+                <option value="">All targets</option>
+                {targets.map((target) => (
+                  <option key={target.slug} value={target.slug}>{target.slug}</option>
+                ))}
+              </select>
+              <select name="criticality" defaultValue={params.get("criticality") ?? ""} className={selectClass}>
+                <option value="">Any criticality</option>
+                {["critical", "high", "medium", "low", "unknown"].map((value) => (
+                  <option key={value} value={value}>{value}</option>
+                ))}
+              </select>
+              <select name="environment" defaultValue={params.get("environment") ?? ""} className={selectClass}>
+                <option value="">Any environment</option>
+                {["prod", "staging", "dev", "test", "unknown"].map((value) => (
+                  <option key={value} value={value}>{value}</option>
+                ))}
+              </select>
+              <input
+                name="owner"
+                defaultValue={params.get("owner") ?? ""}
+                placeholder="Owner"
+                className={`${inputClass} max-w-[180px]`}
+              />
+              <button type="submit" className={buttonClass("primary", "sm")}>
+                Apply
+              </button>
+              <label className="ml-auto flex items-center gap-1.5 text-xs text-muted">
+                <input type="checkbox" name="include_accept" value="true" defaultChecked={params.get("include_accept") === "true"} />
+                Show accept lane
+              </label>
+            </div>
+          </form>
+          {queueResult && queueResult.items.length ? (
+            <>
+              <PriorityQueueTable items={queueResult.items} params={params} />
+              <Pagination
+                total={queueResult.total}
+                page={queueResult.page}
+                pageSize={queueResult.pageSize}
+                params={params}
+              />
+            </>
+          ) : (
+            <EmptyState
+              title="No prioritized vulnerabilities"
+              description="Ingest a run or clear filters to populate the decision queue."
+              action={
+                <code className="rounded-lg bg-ink px-3 py-2 text-xs text-white">
+                  secure-hub ingest audit findings.json --target &lt;slug&gt;
+                </code>
+              }
+            />
+          )}
+        </>
+      ) : null}
 
       {view === "findings" ? (
         <>
@@ -127,6 +234,7 @@ export default async function FindingsPage({
               medium: totals.medium,
               low: totals.low,
               info: totals.info,
+              unscored: totals.unscored,
             }}
           />
           {result.items.length ? (
@@ -237,7 +345,7 @@ export default async function FindingsPage({
                     <td className="px-4 py-3 text-right text-sm tabular-nums">{label.findingCount}</td>
                     <td className="px-4 py-3">
                       <Link
-                        href={`/findings${withSearchParams(params, { view: null, label: label.name, page: null })}`}
+                        href={`/findings${withSearchParams(params, { view: "findings", label: label.name, page: null })}`}
                         className={buttonClass("secondary", "sm")}
                       >
                         View findings

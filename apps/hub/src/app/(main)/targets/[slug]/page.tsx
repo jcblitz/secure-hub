@@ -82,7 +82,7 @@ export default async function TargetDetailPage({
               </a>
             ) : null}
             <Link
-              href={`/findings?target=${encodeURIComponent(slug)}&campaign=${encodeURIComponent(campaign)}`}
+              href={`/findings?view=findings&target=${encodeURIComponent(slug)}&campaign=${encodeURIComponent(campaign)}`}
               className={buttonClass("primary", "sm")}
             >
               View all findings
@@ -161,6 +161,9 @@ export default async function TargetDetailPage({
             <div className="mt-2 divide-y divide-line">
               <KeyValue label="Slug">{target.slug}</KeyValue>
               <KeyValue label="Kind">{target.kind}</KeyValue>
+              <KeyValue label="Criticality">{target.criticality}</KeyValue>
+              <KeyValue label="Environment">{target.environment}</KeyValue>
+              <KeyValue label="Owner">{target.owner ?? "—"}</KeyValue>
               <KeyValue label="Description">{target.description ?? "—"}</KeyValue>
               <KeyValue label="Created">{formatDate(target.createdAt)}</KeyValue>
             </div>

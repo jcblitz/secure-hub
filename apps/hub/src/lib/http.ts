@@ -52,3 +52,13 @@ export function parseCsvParam(value: string | null): string[] {
     .map((part) => part.trim())
     .filter(Boolean);
 }
+
+export async function readOptionalJson(req: Request): Promise<unknown> {
+  const text = await req.text();
+  if (!text.trim()) return {};
+  try {
+    return JSON.parse(text);
+  } catch {
+    throw new ApiError(400, "invalid_json", "Request body must be valid JSON");
+  }
+}

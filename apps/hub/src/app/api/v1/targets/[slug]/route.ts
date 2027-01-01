@@ -23,6 +23,9 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ slug: 
       kind: input.kind,
       externalRef: input.external_ref,
       description: input.description,
+      criticality: input.criticality,
+      owner: input.owner,
+      environment: input.environment,
     });
     return Response.json(target);
   } catch (error) {

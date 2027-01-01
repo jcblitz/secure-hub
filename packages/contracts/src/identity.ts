@@ -1,5 +1,7 @@
 import { createHash } from "node:crypto";
 
+export const IDENTITY_VERSION = 1;
+
 export function sha256Hex(value: string): string {
   return createHash("sha256").update(value, "utf8").digest("hex");
 }

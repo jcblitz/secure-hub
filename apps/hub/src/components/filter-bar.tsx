@@ -10,6 +10,7 @@ const SEVERITIES = [
   { value: "medium", label: "Medium" },
   { value: "low", label: "Low" },
   { value: "info", label: "Info" },
+  { value: "unscored", label: "Unscored" },
 ];
 
 const STATUSES = [
@@ -37,7 +38,7 @@ export function FilterBar({
   targets: Array<{ slug: string; name: string }>;
   labels: Array<{ name: string }>;
   tools: string[];
-  severities: { critical: number; high: number; medium: number; low: number; info: number };
+  severities: { critical: number; high: number; medium: number; low: number; info: number; unscored: number };
 }) {
   const selectedSeverities = params.getAll("severity");
   const activeSeverity = selectedSeverities.length === 1 ? selectedSeverities[0] : null;

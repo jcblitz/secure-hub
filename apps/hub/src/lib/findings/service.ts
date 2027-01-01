@@ -14,13 +14,20 @@ import {
   findingVerifications,
   findings,
   labels,
+  remediationPlans,
   runs,
+  vulnerabilityContext,
+  vulnerabilities,
   targetLabels,
   targets,
   type JsonRecord,
 } from "@/db/schema";
 import type { Actor } from "@/lib/auth/api";
 import { ApiError } from "@/lib/http";
+import { getPacket, recomputeVulnerabilityForFinding } from "@/lib/decisions/packets";
+import { runCoversVulnerability } from "@/lib/coverage/service";
+import { mergeVulnerabilities } from "@/lib/vulnerabilities/service";
+import { recordFeedback } from "@/lib/feedback/service";
 
 export interface FindingFilters {
   target?: string;
@@ -195,6 +202,7 @@ export async function getFindingStats(filters: FindingFilters) {
       medium: sql<number>`count(*) filter (where ${findings.severity} = 'medium')::int`,
       low: sql<number>`count(*) filter (where ${findings.severity} = 'low')::int`,
       info: sql<number>`count(*) filter (where ${findings.severity} = 'info')::int`,
+      unscored: sql<number>`count(*) filter (where ${findings.severity} = 'unscored')::int`,
       open: sql<number>`count(*) filter (where ${findings.status} = 'open')::int`,
       confirmed: sql<number>`count(*) filter (where ${findings.status} = 'confirmed')::int`,
       inProgress: sql<number>`count(*) filter (where ${findings.status} = 'in_progress')::int`,
@@ -282,10 +290,59 @@ export async function getFinding(id: string) {
     : [];
   const otherMap = new Map(others.map((other) => [other.id, other]));
 
+  const vulnerabilityRows = await db
+    .select()
+    .from(vulnerabilities)
+    .where(eq(vulnerabilities.id, row.finding.vulnerabilityId))
+    .limit(1);
+  const vulnerability = vulnerabilityRows[0] ?? null;
+  const decision = vulnerability ? await getPacket(vulnerability.id) : null;
+  const [contextRows, planRows] = vulnerability
+    ? await Promise.all([
+        db.select().from(vulnerabilityContext).where(eq(vulnerabilityContext.vulnerabilityId, vulnerability.id)).limit(1),
+        db.select().from(remediationPlans).where(eq(remediationPlans.vulnerabilityId, vulnerability.id)).orderBy(asc(remediationPlans.createdAt)),
+      ])
+    : [[], []];
+  const contextRow = contextRows[0] ?? null;
+
   return {
     ...row.finding,
     target: row.target,
     campaign: row.campaign,
+    vulnerability: vulnerability
+      ? {
+          id: vulnerability.id,
+          title: vulnerability.title,
+          primaryCwe: vulnerability.primaryCwe,
+          cwe: vulnerability.cwe,
+          subjectKey: vulnerability.subjectKey,
+        }
+      : null,
+    decision,
+    context: contextRow
+      ? {
+          exposure: contextRow.exposure,
+          environment: contextRow.environment,
+          reachability: contextRow.reachability,
+          dependency_scope: contextRow.dependencyScope,
+          method: contextRow.method,
+          source: contextRow.source,
+          confidence: contextRow.confidence,
+          note: contextRow.note,
+        }
+      : null,
+    remediation_plans: planRows.map((plan) => ({
+      id: plan.id,
+      action_type: plan.actionType,
+      status: plan.status,
+      summary: plan.summary,
+      action: plan.action,
+      validation: plan.validation,
+      rollback: plan.rollback,
+      estimated_effort: plan.estimatedEffort,
+      breaking_risk: plan.breakingRisk,
+      owner: plan.owner,
+    })),
     events,
     verifications: verifications.map((verification) => ({
       ...verification,
@@ -337,7 +394,13 @@ async function insertEvent(
 export async function updateFinding(
   id: string,
   actor: Actor,
-  input: { status?: FindingStatus; verificationStatus?: VerificationStatus; note?: string },
+  input: {
+    status?: FindingStatus;
+    verificationStatus?: VerificationStatus;
+    note?: string;
+    riskAcceptedUntil?: string;
+    riskAcceptedReason?: string;
+  },
 ) {
   const db = getDb();
   const existingRows = await db.select().from(findings).where(eq(findings.id, id)).limit(1);
@@ -357,6 +420,35 @@ export async function updateFinding(
       note: input.note,
     });
   }
+
+  const nextStatus = input.status ?? existing.status;
+  if (input.status && input.status !== "risk_accepted") {
+    updates.riskAcceptedUntil = null;
+    updates.riskAcceptedReason = null;
+    updates.riskAcceptedBy = null;
+  }
+  if (
+    nextStatus === "risk_accepted" &&
+    (input.status === "risk_accepted" || input.riskAcceptedUntil !== undefined || input.riskAcceptedReason !== undefined)
+  ) {
+    const untilRaw = input.riskAcceptedUntil ?? existing.riskAcceptedUntil?.toISOString();
+    const reason = (input.riskAcceptedReason ?? existing.riskAcceptedReason ?? "").trim();
+    if (!untilRaw || !reason) {
+      throw new ApiError(
+        400,
+        "acceptance_details_required",
+        "Risk acceptance requires risk_accepted_until and risk_accepted_reason",
+      );
+    }
+    const untilDate = new Date(untilRaw);
+    if (Number.isNaN(untilDate.getTime())) {
+      throw new ApiError(400, "invalid_date", "risk_accepted_until must be a valid date");
+    }
+    updates.riskAcceptedUntil = untilDate;
+    updates.riskAcceptedReason = reason;
+    updates.riskAcceptedBy = actor.label;
+  }
+
   if (input.verificationStatus && input.verificationStatus !== existing.verificationStatus) {
     updates.verificationStatus = input.verificationStatus;
     updates.verificationSource = "hub";
@@ -372,6 +464,31 @@ export async function updateFinding(
   }
 
   await db.update(findings).set(updates).where(eq(findings.id, id));
+  if (input.status && input.status !== existing.status) {
+    const kind =
+      input.status === "false_positive"
+        ? "false_positive"
+        : input.status === "risk_accepted"
+          ? "risk_accepted"
+          : input.status === "duplicate"
+            ? "duplicate"
+            : "triage_status";
+    await recordFeedback({
+      vulnerabilityId: existing.vulnerabilityId,
+      findingId: id,
+      kind,
+      actor,
+      payload: {
+        from: existing.status,
+        to: input.status,
+        tool: existing.tool,
+        rule_key: existing.ruleId ?? existing.category ?? "unknown",
+        risk_accepted_until: updates.riskAcceptedUntil ? new Date(updates.riskAcceptedUntil).toISOString() : null,
+        risk_accepted_reason: updates.riskAcceptedReason ?? null,
+      },
+    });
+  }
+  await recomputeVulnerabilityForFinding(id);
   return getFinding(id);
 }
 
@@ -383,12 +500,72 @@ export async function recordVerification(
     method: VerificationMethod;
     note?: string;
     evidence?: JsonRecord;
+    runId?: string;
+    force?: boolean;
+    reason?: string;
   },
 ) {
   const db = getDb();
   const existingRows = await db.select().from(findings).where(eq(findings.id, id)).limit(1);
   const existing = existingRows[0];
   if (!existing) throw new ApiError(404, "finding_not_found", "Finding not found");
+
+  const forced = Boolean(input.force);
+  const reason = input.reason?.trim() ? input.reason.trim() : null;
+  if (forced && !reason) {
+    throw new ApiError(400, "reason_required", "force requires a non-empty reason");
+  }
+  let runId = input.runId ?? null;
+  let coverageOk: boolean | null = null;
+
+  if (runId) {
+    const runRows = await db
+      .select({ id: runs.id, targetId: runs.targetId, campaignId: runs.campaignId })
+      .from(runs)
+      .where(eq(runs.id, runId))
+      .limit(1);
+    const run = runRows[0];
+    if (!run) throw new ApiError(400, "invalid_run", "run_id does not exist");
+    if (run.targetId !== existing.targetId || run.campaignId !== existing.campaignId) {
+      throw new ApiError(400, "invalid_run", "run_id must belong to the finding's target and campaign");
+    }
+  }
+
+  if (input.result === "verified") {
+    const rerunMethod = input.method === "rerun" || input.method === "artex_retest";
+    if (rerunMethod) {
+      if (!runId) {
+        if (!forced) {
+          throw new ApiError(
+            409,
+            "coverage_insufficient",
+            `Verification with method "${input.method}" requires run_id whose coverage includes the finding subject; pass force with a reason to override`,
+            { reason: "coverage_unknown" },
+          );
+        }
+        coverageOk = false;
+      } else {
+        const coverage = await runCoversVulnerability(runId, existing.vulnerabilityId);
+        if (coverage.covered) {
+          coverageOk = true;
+        } else if (!forced) {
+          throw new ApiError(
+            409,
+            "coverage_insufficient",
+            `Run ${runId} does not establish coverage of the finding subject (${coverage.reason ?? "coverage_incomplete"})`,
+            { reason: coverage.reason, missing: coverage.missing, source: coverage.source },
+          );
+        } else {
+          coverageOk = false;
+        }
+      }
+    } else {
+      if (!input.note?.trim() && !reason) {
+        throw new ApiError(400, "note_required", "Manual verification requires a note or reason explaining the evidence");
+      }
+      coverageOk = false;
+    }
+  }
 
   const nextVerification: VerificationStatus =
     input.result === "verified" ? "verified" : input.result === "failed" ? "failed" : "blocked";
@@ -399,10 +576,14 @@ export async function recordVerification(
   await db.insert(findingVerifications).values({
     id: crypto.randomUUID(),
     findingId: id,
+    runId,
     result: input.result,
     method: input.method,
     note: input.note ?? null,
     evidence: input.evidence ?? null,
+    coverageOk,
+    force: forced,
+    reason,
     actorType: actor.type,
     actorId: actor.id ?? null,
     actorLabel: actor.label,
@@ -425,7 +606,13 @@ export async function recordVerification(
       fromVerification: existing.verificationStatus,
       toVerification: nextVerification,
       note: input.note,
-      metadata: { result: input.result, method: input.method },
+      metadata: {
+        result: input.result,
+        method: input.method,
+        run_id: runId,
+        coverage_ok: coverageOk,
+        force: forced,
+      },
     });
   }
   if (nextStatus !== existing.status) {
@@ -437,6 +624,29 @@ export async function recordVerification(
       metadata: { source: "verification", result: input.result },
     });
   }
+  const feedbackKind =
+    input.result === "verified"
+      ? "verification_verified"
+      : input.result === "failed"
+        ? "verification_failed"
+        : "verification_blocked";
+  await recordFeedback({
+    vulnerabilityId: existing.vulnerabilityId,
+    findingId: id,
+    kind: feedbackKind,
+    actor,
+    payload: {
+      result: input.result,
+      method: input.method,
+      run_id: runId,
+      coverage_ok: coverageOk,
+      force: forced,
+      reason,
+      tool: existing.tool,
+      rule_key: existing.ruleId ?? existing.category ?? "unknown",
+    },
+  });
+  await recomputeVulnerabilityForFinding(id);
 
   return getFinding(id);
 }
@@ -469,6 +679,49 @@ export async function decideLink(
       decidedBy: actor.label,
     })
     .where(eq(findingLinks.id, linkId));
+
+  if (decision === "accept") {
+    const pair = await db
+      .select({ id: findings.id, vulnerabilityId: findings.vulnerabilityId })
+      .from(findings)
+      .where(inArray(findings.id, [link.findingAId, link.findingBId]));
+    const a = pair.find((row) => row.id === link.findingAId);
+    const b = pair.find((row) => row.id === link.findingBId);
+    if (a && b && a.vulnerabilityId !== b.vulnerabilityId) {
+      try {
+        await mergeVulnerabilities(actor, a.vulnerabilityId, b.vulnerabilityId, `Accepted duplicate link ${linkId}`);
+      } catch (error) {
+        await db
+          .update(findingLinks)
+          .set({ state: "suggested", decidedAt: null, decidedBy: null })
+          .where(eq(findingLinks.id, linkId));
+        throw error;
+      }
+    }
+  }
+
+  if (decision === "dismiss") {
+    const rows = await db
+      .select({ tool: findings.tool, ruleId: findings.ruleId, category: findings.category, vulnerabilityId: findings.vulnerabilityId })
+      .from(findings)
+      .where(eq(findings.id, findingId))
+      .limit(1);
+    const finding = rows[0];
+    if (finding) {
+      await recordFeedback({
+        vulnerabilityId: finding.vulnerabilityId,
+        findingId,
+        kind: "link_dismissed",
+        actor,
+        payload: {
+          link_id: linkId,
+          tool: finding.tool,
+          rule_key: finding.ruleId ?? finding.category ?? "unknown",
+        },
+      });
+    }
+  }
+
   await insertEvent(findingId, actor, {
     kind: "link",
     note: decision === "accept" ? "Accepted a probable duplicate link" : "Dismissed a probable duplicate link",

@@ -1,8 +1,14 @@
 import type { CanonicalFindingInput } from "../schemas";
 import { normalizeSeverity, type Severity } from "../enums";
 import { normalizeText, sha256Hex } from "../identity";
+import { normalizeAdvisoryIds } from "../weakness";
 import type { AdapterOptions, AdapterResult, ToolAdapter } from "./types";
 import { asArray, asRecord, dedupeFindings, firstLine, numberValue, str } from "./common";
+
+function jsonStrings(value: unknown): string[] {
+  if (!Array.isArray(value)) return [];
+  return value.filter((entry): entry is string => typeof entry === "string");
+}
 
 function severityFromNumber(value: number): Severity {
   if (value >= 9) return "critical";
@@ -122,6 +128,13 @@ export function parseSarif(data: unknown, options: AdapterOptions = {}): Adapter
         title: firstLine(message) ?? ruleId ?? "SARIF finding",
         description: message,
         category: ruleId,
+        rule_id: ruleId,
+        advisory_ids: normalizeAdvisoryIds([
+          ...jsonStrings(asRecord(result.properties)?.cve),
+          ...jsonStrings(asRecord(rule?.properties)?.cve),
+          ...jsonStrings(asRecord(result.properties)?.tags),
+          ...jsonStrings(asRecord(rule?.properties)?.tags),
+        ]),
         severity: resultSeverity(result, rule),
         confidence: undefined,
         status_hint: statusHint,

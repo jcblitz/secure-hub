@@ -23,8 +23,23 @@ API, and CLI expose the same finding to people and agents.
 - **Two-axis tracking.** Triage status (`open`, `confirmed`, `in_progress`, `fixed`, `resolved`,
   `false_positive`, `risk_accepted`, `duplicate`, `ignored`) is separate from verification status
   (`not_assessed`, `unverified`, `verified`, `blocked`, `failed`).
-- **Cross-tool duplicate links.** When two tools report the same defect, Secure Hub suggests a
-  link. Records stay separate until a human or agent accepts or dismisses the suggestion.
+- **Decision-first priority queue.** Every vulnerability gets a decision packet with lane
+  (`act_now`, `fix_now`, `verify`, `validate`, `plan`, `monitor`, `accept`), score, owner, due date,
+  recommended action, and an explanation built from stored factors and policy version. Unknown
+  severity is `unscored`, never silently `info`.
+- **Exploit intel and context.** KEV/EPSS sync with as-of dates, target criticality/environment/
+  owner, exposure/reachability context, and fix metadata change ranking through a versioned,
+  explainable policy. Rules remain deterministic factor buckets and points.
+- **Cross-tool consolidation.** When two tools report the same defect, Secure Hub suggests a link.
+  Accepting the link merges the vulnerability grouping while preserving both tool findings and raw
+  occurrences; split restores separate vulnerabilities with a full audit trail.
+- **Coverage-aware verification.** Runs can declare or infer coverage of files, packages, URLs, and
+  assets. Rerun verification requires a run that covers the finding subject, or an explicit forced
+  override with a recorded reason; manual verification is flagged as not coverage-backed.
+- **Remediation plans and metrics.** Structured plans (upgrade dependency, patch, rotate secret,
+  investigate) include validation and rollback; feedback events feed detector trust, calibration,
+  and program metrics (verified-fix rate, false-closure rate, KEV/exposed MTTR, risk reduced per
+  effort hour, coverage).
 - **Upload and ingest.** Import `findings.json` or a SARIF, ARTEX, Aikido, or Trivy JSON report from
   a target page, or send reports from CI with the CLI or REST API.
 - **Agent ready.** Every finding has a stable UUID, REST and CLI access, and generated remediation
@@ -209,7 +224,12 @@ docs/                     Guides, reference, and design notes
 - Single operator account; no per-user roles.
 - Campaigns isolate findings but do not compare or promote between campaigns.
 - ARTEX ingestion runs on demand from the CLI or API; there is no webhook receiver or MCP server.
-- Findings from different tools are linked, never merged.
+- Findings from different tools remain separate assertion rows; accepting a duplicate link or
+  merging vulnerabilities is audited and reversible via split. Merge/split require an operator or
+  agent action; nothing auto-merges.
+- Exposure/reachability context is operator/API/import supplied or declared by tools; automatic
+  runtime/call-graph reachability enrichment is not built in yet.
+- E2E browser tests need a running hub, demo seed, and Playwright browser; see `tests/e2e`.
 
 ## License
 

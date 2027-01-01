@@ -449,7 +449,7 @@ describe("Trivy adapter", () => {
       ],
     });
     expect(result.findings).toHaveLength(2);
-    expect(result.findings[0]?.severity).toBe("info");
+    expect(result.findings[0]?.severity).toBe("unscored");
     expect(result.findings[0]?.remediation?.strategy).toContain("No fixed version");
     expect(result.findings[1]?.status_hint).toBe("ignored");
   });

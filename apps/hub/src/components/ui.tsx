@@ -44,6 +44,7 @@ const SEVERITY_TONE: Record<Severity, Tone> = {
   medium: "medium",
   low: "low",
   info: "neutral",
+  unscored: "neutral",
 };
 
 const SEVERITY_DOT: Record<Severity, string> = {
@@ -52,6 +53,7 @@ const SEVERITY_DOT: Record<Severity, string> = {
   medium: "bg-medium",
   low: "bg-low",
   info: "bg-faint",
+  unscored: "bg-faint ring-1 ring-line-strong",
 };
 
 export function SeverityBadge({ severity }: { severity: Severity }) {

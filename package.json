@@ -17,7 +17,13 @@
     "test:e2e": "playwright test",
     "db:migrate": "npm run db:migrate -w @secure-hub/hub",
     "db:seed": "npm run db:seed -w @secure-hub/hub",
-    "db:seed:demo": "npm run db:seed:demo -w @secure-hub/hub"
+    "db:seed:demo": "npm run db:seed:demo -w @secure-hub/hub",
+    "metrics:report": "npm run metrics:report -w @secure-hub/hub --",
+    "intel:sync": "npm run intel:sync -w @secure-hub/hub --",
+    "decisions:rebuild": "npm run decisions:rebuild -w @secure-hub/hub --",
+    "decisions:sweep": "npm run decisions:sweep -w @secure-hub/hub --",
+    "feedback:backfill": "npm run feedback:backfill -w @secure-hub/hub --",
+    "policy:evaluate": "npm run policy:evaluate -w @secure-hub/hub --"
   },
   "devDependencies": {
     "@playwright/test": "^1.66.0",

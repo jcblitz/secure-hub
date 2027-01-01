@@ -6,6 +6,7 @@ import {
 } from "../enums";
 import type { AdapterOptions, AdapterResult, ToolAdapter } from "./types";
 import { asArray, asRecord, dedupeFindings, numberValue, str, strList } from "./common";
+import { normalizeAdvisoryIds, normalizeCweIds } from "../weakness";
 
 function checkMapping(check: Record<string, unknown> | null): {
   status: FindingStatus;
@@ -59,7 +60,9 @@ export function parseUnitReview(data: unknown, options: AdapterOptions = {}): Ad
       intended_behavior: str(item.holds_if),
       impact,
       category: str(item.category),
-      cwe: strList(item.cwe),
+      cwe: normalizeCweIds(strList(item.cwe)),
+      advisory_ids: normalizeAdvisoryIds(strList(item.advisory_ids ?? item.cve_ids ?? item.cve)),
+      rule_id: str(item.category),
       severity: normalizeSeverity(str(item.severity)),
       confidence: str(item.confidence),
       status_hint: mapping.status,

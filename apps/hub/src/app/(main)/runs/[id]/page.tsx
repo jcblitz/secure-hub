@@ -147,6 +147,24 @@ export default async function RunDetailPage({ params }: { params: Promise<{ id: 
           </Card>
 
           <Card className="p-4">
+            <SectionTitle>Coverage</SectionTitle>
+            {run.coverage?.length ? (
+              <div className="mt-2 space-y-1.5">
+                {run.coverage.map((subject, index) => (
+                  <div key={`${subject.kind}:${subject.key}:${index}`} className="rounded-lg bg-canvas px-2.5 py-1.5 text-[11px]">
+                    <div className="font-medium text-ink">{subject.kind}: {subject.key}</div>
+                    <div className="text-muted">match {subject.match} · source {subject.source}</div>
+                  </div>
+                ))}
+              </div>
+            ) : (
+              <p className="mt-2 text-xs text-faint">
+                No coverage declared or inferred for this run (coverage is unknown for verification purposes).
+              </p>
+            )}
+          </Card>
+
+          <Card className="p-4">
             <SectionTitle>Raw summary</SectionTitle>
             <pre className="mt-2 max-h-[360px] overflow-auto rounded-lg bg-[#0f172a] p-3 font-mono text-[11px] leading-5 text-slate-200">
               {JSON.stringify(run.summary ?? {}, null, 2)}

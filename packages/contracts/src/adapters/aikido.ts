@@ -1,6 +1,7 @@
 import type { CanonicalFindingInput } from "../schemas";
 import { normalizeSeverity, type FindingStatus, type Severity } from "../enums";
 import { normalizeText, sha256Hex } from "../identity";
+import { normalizeAdvisoryIds, normalizeCweIds } from "../weakness";
 import type { AdapterOptions, AdapterResult, ToolAdapter } from "./types";
 import { asRecord, dedupeFindings, numberValue, str, strList } from "./common";
 
@@ -182,7 +183,17 @@ export function parseAikido(data: unknown, options: AdapterOptions = {}): Adapte
       title,
       description: buildDescription(item, affectedFile, line),
       category: rule ?? ruleId,
-      cwe: cweClasses,
+      cwe: normalizeCweIds(cweClasses),
+      advisory_ids: normalizeAdvisoryIds(strList(item.cve_ids ?? item.cve ?? item.cves)),
+      rule_id: ruleId ?? rule,
+      fix: patchedVersions.length
+        ? {
+            available: true,
+            versions: patchedVersions,
+            package: affectedPackage,
+            notes: `Patched versions: ${patchedVersions.join(", ")}`,
+          }
+        : undefined,
       severity: aikidoSeverity(item),
       status_hint: status,
       verification_hint: "not_assessed",

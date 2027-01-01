@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
+  BarChart3,
   Crosshair,
   GitBranch,
   History,
@@ -19,6 +20,7 @@ const NAV = [
   { href: "/campaigns", label: "Campaigns", icon: GitBranch },
   { href: "/runs", label: "Runs", icon: History },
   { href: "/labels", label: "Labels", icon: Tags },
+  { href: "/metrics", label: "Metrics", icon: BarChart3 },
   { href: "/settings", label: "Settings", icon: Settings },
 ];
 

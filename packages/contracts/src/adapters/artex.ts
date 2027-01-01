@@ -7,6 +7,7 @@ import {
 import { normalizeText, sha256Hex } from "../identity";
 import type { AdapterOptions, AdapterResult, ToolAdapter } from "./types";
 import { asArray, asRecord, dedupeFindings, numberValue, str } from "./common";
+import { normalizeAdvisoryIds, normalizeCweIds } from "../weakness";
 
 const STATUS_MAP: Record<string, FindingStatus> = {
   pending: "open",
@@ -34,6 +35,12 @@ interface ArtexAsset {
   type?: unknown;
   label?: unknown;
   value?: unknown;
+}
+
+function strListFrom(value: unknown): string[] {
+  if (typeof value === "string") return value.split(/[\s,]+/).filter(Boolean);
+  if (Array.isArray(value)) return value.filter((entry): entry is string => typeof entry === "string");
+  return [];
 }
 
 function extractUrl(value: string | undefined): string | undefined {
@@ -126,6 +133,9 @@ export function parseArtex(data: unknown, options: AdapterOptions = {}): Adapter
       description: summary ?? report ?? "",
       root_cause: str(item.verification_note) || undefined,
       category: vulnclass,
+      cwe: normalizeCweIds(strListFrom(item.cwe ?? item.cwe_ids)),
+      advisory_ids: normalizeAdvisoryIds(strListFrom(item.advisory_ids ?? item.cve_ids ?? item.cve)),
+      rule_id: str(item.vulnclass),
       severity: normalizeSeverity(str(item.severity)),
       confidence: str(item.confidence_rationale) || undefined,
       status_hint: status,

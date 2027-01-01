@@ -12,8 +12,23 @@ test.describe("secure-hub UI", () => {
     await expect(page).toHaveURL(/\/findings/);
   });
 
-  test("lists findings and opens a finding detail", async ({ page }) => {
+  test("shows the priority queue and opens a vulnerability decision", async ({ page }) => {
     await expect(page.getByRole("heading", { name: "Findings" })).toBeVisible();
+    await expect(page.getByRole("link", { name: "Priority queue" })).toBeVisible();
+    await expect(page.getByText("Act now", { exact: true })).toBeVisible();
+    const queueLink = page.locator("table tbody tr a").first();
+    await expect(queueLink).toBeVisible();
+    await queueLink.click();
+    await expect(page).toHaveURL(/\/vulnerabilities\//);
+    await expect(page.getByText("Decision", { exact: true })).toBeVisible();
+    await expect(page.getByText("Rationale", { exact: true })).toBeVisible();
+    await page.getByRole("link", { name: "Open primary finding" }).click();
+    await expect(page.getByText("Copy remediation prompt")).toBeVisible();
+  });
+
+  test("lists all findings and opens a finding detail", async ({ page }) => {
+    await expect(page.getByRole("heading", { name: "Findings" })).toBeVisible();
+    await page.getByRole("link", { name: "All findings" }).click();
     await expect(page.getByText("Total findings")).toBeVisible();
 
     const firstFinding = page.locator("table tbody tr a").first();
@@ -30,7 +45,7 @@ test.describe("secure-hub UI", () => {
     await page.getByLabel("Campaign").selectOption("experiment/jwt-hardening");
     await expect(page).toHaveURL(/campaign=experiment(%2F|\/)jwt-hardening/);
     await expect(
-      page.getByText("Weak JWT signing key in the experimental deployment"),
+      page.getByText("Weak JWT signing key in the experimental deployment", { exact: true }),
     ).toBeVisible();
     await expect(
       page.getByText("Fastjson deserialization remote command execution"),

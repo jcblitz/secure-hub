@@ -24,6 +24,40 @@ associated reports, SARIF, baseline, and coverage files to the resulting run.
 
 ## Common semantics
 
+### Severity and unknown data
+
+Missing or unrecognized source severity maps to `unscored` (not `info`). Decision packets route
+`unscored`/unknown confidence to the `validate` lane and list unknown factors in the rationale.
+`info` is reserved for explicitly informational source values.
+
+### Vulnerability grouping and merge
+
+Each finding row keeps its per-tool identity and raw occurrences. Every finding belongs to a
+vulnerability record that is the unit of prioritization and duplicate consolidation. Accepting a
+probable-duplicate link merges the two vulnerability records (findings remain separate and raw
+occurrences are preserved); splitting selected findings into a new vulnerability is audited in
+`vulnerability_events` and reversible by another merge. Aliases map tool/source fingerprints to the
+resolved vulnerability.
+
+### Coverage and verification
+
+Runs may declare `run.coverage` subjects (file/package/url/asset/host/endpoint/repository/other,
+with exact or prefix matching). Source-based tools with `run.scope` infer file-prefix coverage
+marked `inferred`; otherwise coverage is unknown. A `verified` result from `rerun` or
+`artex_retest` requires a `run_id` whose coverage includes the finding's active subject references;
+otherwise it fails `409 coverage_insufficient` unless explicitly forced with a reason. `manual`
+verification requires a note and is recorded as not coverage-backed.
+
+### Decision and remediation endpoints
+
+`GET /api/v1/queue` returns prioritized vulnerabilities with decision packets (lane, score,
+matched rule, factors with source/as-of, owner, due date, recommended action, rationale).
+`GET /api/v1/vulnerabilities/:id` returns members, events, context, plans, clusters, and packet.
+`PUT /api/v1/vulnerabilities/:id/context` records exposure/reachability context with method,
+source, confidence, and audit. `GET/PUT /api/v1/policy` reads/replaces the versioned policy and
+recomputes packets. Remediation plans, clusters, and metrics are exposed under `/api/v1` and the
+CLI (`queue`, `vulns`, `context`, `plan`, `clusters`, `policy`, `metrics`).
+
 ### Finding identity
 
 A finding is unique per `(target, campaign, tool, identity_hash)`. `identity_hash` is
@@ -38,9 +72,11 @@ Each adapter chooses the most stable identifier the source offers:
   line, and message.
 - **ARTEX** — computes a fingerprint from vulnclass, sorted assets, parameter, and name, because
   ARTEX finding ids are per task.
-- **Aikido** — uses the exported issue id, so repeated exports update the same finding.
+- **Aikido** — uses the exported issue id, so repeated exports update the same finding. Patched
+  versions and vendor CVE ids populate `fix` and `advisory_ids` when present.
 - **Trivy** — uses vulnerability ID, package name, package path, and target for vulnerabilities;
-  rule ID, target, and start line for misconfigurations and secrets.
+  rule ID, target, and start line for misconfigurations and secrets. Trivy `UNKNOWN` severity maps
+  to `unscored`; fixed versions and vulnerability IDs populate `fix`/`advisory_ids`/`rule_id`.
 - **Canonical envelope** — trusts `source_fingerprint` when supplied.
 
 ### Runs and reconciliation

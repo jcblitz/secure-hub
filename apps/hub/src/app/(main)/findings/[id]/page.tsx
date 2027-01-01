@@ -112,6 +112,26 @@ export default async function FindingDetailPage({
         </div>
       ) : null}
 
+      {finding.decision && finding.vulnerability ? (
+        <Card className="mb-4 p-4">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex flex-wrap items-center gap-2">
+              <Badge tone="accent">{finding.decision.lane.replaceAll("_", " ")}</Badge>
+              <span className="text-xs text-muted">
+                Decision score {finding.decision.rank_score} · policy {finding.decision.policy_id} v
+                {finding.decision.policy_version} · {finding.decision.recommended_action.summary}
+              </span>
+            </div>
+            <Link
+              href={`/vulnerabilities/${finding.vulnerability.id}${campaign ? `?campaign=${encodeURIComponent(campaign)}` : ""}`}
+              className="text-xs font-medium text-accent hover:underline"
+            >
+              Open vulnerability decision →
+            </Link>
+          </div>
+        </Card>
+      ) : null}
+
       <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_360px]">
         <div className="space-y-4">
           <Card className="p-5">
