@@ -185,6 +185,9 @@ All catalog commands accept `--json` for machine-readable output.
 
 Sign in with the operator account seeded from `ADMIN_EMAIL` and `ADMIN_PASSWORD`.
 
+- **Getting started** — plain-language problem framing, the finding/vulnerability/decision/verification
+  mental model, queue anatomy and lane guide, manual vs agent workflow, a first-15-minutes checklist,
+  and a glossary for newcomers to security tooling.
 - **Findings** — default **Priority queue** view grouped by lane (`act_now`, `fix_now`, `verify`,
   `validate`, `plan`, `monitor`, `accept`) with lane counts, owner, due date, recommended action,
   KEV/EPSS/confidence signals, rationale, and vulnerability links; **All findings** view keeps

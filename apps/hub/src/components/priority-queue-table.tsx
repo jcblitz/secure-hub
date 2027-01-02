@@ -19,6 +19,8 @@ interface QueueRow {
       "exploitability.kev": { bucket: string; as_of?: string; detail?: string };
       "exploitability.epss": { bucket: string; detail?: string };
       confidence: { bucket: string };
+      criticality: { bucket: string };
+      environment: { bucket: string };
     };
     owner: string | null;
     due_at: string | null;
@@ -47,7 +49,41 @@ export function PriorityQueueTable({
   const baseQuery = campaign ? `?campaign=${encodeURIComponent(campaign)}` : "";
   return (
     <div className="overflow-hidden rounded-xl border border-line bg-surface">
-      <div className="overflow-x-auto">
+      <div className="divide-y divide-line md:hidden">
+        {items.map((item) => {
+          const packet = item.packet;
+          return (
+            <Link
+              key={item.id}
+              href={`/vulnerabilities/${item.id}${baseQuery}`}
+              className="block p-4 hover:bg-[#fcfcfd] focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent"
+            >
+              <div className="flex flex-wrap items-center gap-1.5">
+                <Badge tone={LANE_TONE[packet.lane] ?? "neutral"}>{packet.lane.replaceAll("_", " ")}</Badge>
+                <SeverityBadge severity={item.severity as Severity} />
+                {packet.factors["exploitability.kev"].bucket === "yes" ? <Badge tone="critical">KEV</Badge> : null}
+              </div>
+              <div className="mt-2 text-sm font-medium text-ink">{item.title}</div>
+              <div className="mt-1 text-[11px] text-muted">
+                {item.target.slug} · {packet.owner ? `owner ${packet.owner}` : "unassigned"}
+              </div>
+              <div className="mt-0.5 text-[10px] text-faint">
+                {packet.factors.criticality.bucket} criticality · {packet.factors.environment.bucket} environment
+                {packet.due_at ? ` · due ${packet.due_at.slice(0, 10)}` : ""}
+              </div>
+              <div className="mt-2 text-xs text-muted">
+                <span className="font-medium text-ink">Next:</span> {packet.recommended_action.summary}
+              </div>
+              {item.memberCount > 1 ? (
+                <div className="mt-1.5 inline-flex items-center gap-1 rounded bg-accent-soft px-1.5 py-0.5 text-[10px] text-accent-ink">
+                  <Link2 size={10} /> {item.memberCount} findings
+                </div>
+              ) : null}
+            </Link>
+          );
+        })}
+      </div>
+      <div className="hidden overflow-x-auto md:block">
         <table className="w-full min-w-[1120px] border-collapse text-left">
           <thead>
             <tr className="border-b border-line bg-[#fafbfc] text-[11px] font-semibold uppercase tracking-wider text-faint">
@@ -99,6 +135,9 @@ export function PriorityQueueTable({
                     </Link>
                     <div className="mt-0.5 text-[11px] text-muted">
                       {packet.owner ? `owner: ${packet.owner}` : "unassigned"}
+                    </div>
+                    <div className="mt-0.5 text-[10px] text-faint">
+                      {packet.factors.criticality.bucket} criticality · {packet.factors.environment.bucket} environment
                     </div>
                   </td>
                   <td className="px-4 py-3 align-top">

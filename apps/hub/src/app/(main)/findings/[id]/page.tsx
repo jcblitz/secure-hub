@@ -6,6 +6,7 @@ import { getRuntimeSettings } from "@/lib/catalog/service";
 import { ApiError } from "@/lib/http";
 import { FindingActions } from "@/components/finding-actions";
 import { LinkActions } from "@/components/link-actions";
+import { ContextForm } from "@/components/context-form";
 import { Markdown } from "@/components/markdown";
 import {
   ConditionsSection,
@@ -198,6 +199,27 @@ export default async function FindingDetailPage({
         </div>
 
         <div className="space-y-4">
+          {finding.vulnerability ? (
+            <Card className="p-4">
+              <div className="flex items-start justify-between gap-2">
+                <SectionTitle>Exposure and reachability context</SectionTitle>
+                <Link
+                  href={`/vulnerabilities/${finding.vulnerability.id}${campaign ? `?campaign=${encodeURIComponent(campaign)}` : ""}`}
+                  className="shrink-0 text-[11px] font-medium text-accent hover:underline"
+                >
+                  Decision & group
+                </Link>
+              </div>
+              <p className="mt-1 text-xs text-muted">
+                Shared across the vulnerability group. Context recorded here changes the decision lane for every
+                member finding.
+              </p>
+              <div className="mt-3">
+                <ContextForm vulnerabilityId={finding.vulnerability.id} initial={finding.context} />
+              </div>
+            </Card>
+          ) : null}
+
           <FindingActions
             findingId={finding.id}
             status={finding.status}

@@ -249,14 +249,14 @@ function conditionMatches(condition: PolicyCondition, buckets: FactorBuckets): b
   return false;
 }
 
-function describeCondition(condition: PolicyCondition, buckets: FactorBuckets): string {
-  if (condition.always) return "always";
+function describeCondition(condition: PolicyCondition, _buckets: FactorBuckets): string {
+  if (condition.always) return "fallback";
   if (condition.factor && condition.in) {
-    return `${condition.factor} ${factorBucket(buckets, condition.factor)} in [${condition.in.join(", ")}]`;
+    return `${condition.factor} = ${condition.in.join(" | ")}`;
   }
-  if (condition.all) return condition.all.map((entry) => describeCondition(entry, buckets)).join(" AND ");
-  if (condition.any) return condition.any.map((entry) => `(${describeCondition(entry, buckets)})`).join(" OR ");
-  if (condition.not) return `NOT (${describeCondition(condition.not, buckets)})`;
+  if (condition.all) return condition.all.map((entry) => describeCondition(entry, _buckets)).join(" AND ");
+  if (condition.any) return condition.any.map((entry) => `(${describeCondition(entry, _buckets)})`).join(" OR ");
+  if (condition.not) return `NOT (${describeCondition(condition.not, _buckets)})`;
   return "false";
 }
 

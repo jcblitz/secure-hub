@@ -55,7 +55,7 @@ describe("default policy evaluation", () => {
     );
     expect(result.lane).toBe("act_now");
     expect(result.matched_rule).toBe("act-kev-exposed");
-    expect(result.explanation.join(" ")).toContain("exploitability.kev yes");
+    expect(result.explanation.join(" ")).toContain("exploitability.kev = yes");
   });
 
   it("puts secrets in prod into act_now", () => {

@@ -13,6 +13,16 @@ import { formatRelative, locationText } from "@/lib/format";
 
 export const dynamic = "force-dynamic";
 
+const LANE_TONE: Record<string, "critical" | "high" | "medium" | "low" | "accent" | "neutral"> = {
+  act_now: "critical",
+  fix_now: "high",
+  verify: "accent",
+  validate: "medium",
+  plan: "neutral",
+  monitor: "low",
+  accept: "neutral",
+};
+
 export default async function VulnerabilityDetailPage({
   params,
   searchParams,
@@ -37,6 +47,11 @@ export default async function VulnerabilityDetailPage({
         <div className="flex flex-wrap items-center gap-2">
           {detail.packet ? (
             <SeverityBadge severity={detail.packet.factors.severity.bucket as Severity} />
+          ) : null}
+          {detail.packet ? (
+            <Badge tone={LANE_TONE[detail.packet.lane] ?? "neutral"}>
+              {detail.packet.lane.replaceAll("_", " ")}
+            </Badge>
           ) : null}
           <Badge tone="neutral">{detail.campaign.slug}</Badge>
           {detail.mergedIntoId ? <Badge tone="warning">Merged</Badge> : null}

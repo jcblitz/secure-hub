@@ -41,6 +41,15 @@ test.describe("secure-hub UI", () => {
     await expect(page.getByText("Run history")).toBeVisible();
   });
 
+  test("opens getting started and switches to agent guidance", async ({ page }) => {
+    await page.getByRole("link", { name: "Getting started" }).click();
+    await expect(page).toHaveURL(/\/getting-started/);
+    await expect(page.getByRole("heading", { name: /Stop drowning in findings/ })).toBeVisible();
+    await page.getByRole("tab", { name: "Hand it to an agent" }).click();
+    await expect(page.getByText("Agent handoff rules")).toBeVisible();
+    await expect(page.getByText("secure-hub prompt <finding-id> --task verify")).toBeVisible();
+  });
+
   test("campaign selector isolates experimental findings", async ({ page }) => {
     await page.getByLabel("Campaign").selectOption("experiment/jwt-hardening");
     await expect(page).toHaveURL(/campaign=experiment(%2F|\/)jwt-hardening/);

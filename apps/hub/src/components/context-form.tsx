@@ -23,6 +23,36 @@ export interface ContextValues {
   note?: string | null;
 }
 
+const LABEL = "mb-1 block text-[10px] font-semibold uppercase tracking-wide text-faint";
+
+function SelectField({
+  label,
+  value,
+  onChange,
+  options,
+  prefix,
+}: {
+  label: string;
+  value: string;
+  onChange: (value: string) => void;
+  options: string[];
+  prefix?: string;
+}) {
+  return (
+    <label className="block">
+      <span className={LABEL}>{label}</span>
+      <select value={value} onChange={(event) => onChange(event.target.value)} className={`${selectClass} w-full`}>
+        {options.map((option) => (
+          <option key={option} value={option}>
+            {prefix ? `${prefix}: ` : ""}
+            {option.replaceAll("_", " ")}
+          </option>
+        ))}
+      </select>
+    </label>
+  );
+}
+
 export function ContextForm({
   vulnerabilityId,
   initial,
@@ -64,7 +94,7 @@ export function ContextForm({
       });
       const payload = await response.json().catch(() => null);
       if (!response.ok) throw new Error(payload?.error?.message ?? "Could not update context");
-      setMessage(`Context saved; lane ${payload.packet?.lane ?? "updated"}.`);
+      setMessage(`Context saved; decision lane is now ${payload.packet?.lane ?? "updated"}.`);
       router.refresh();
     } catch (caught) {
       setError(caught instanceof Error ? caught.message : "Could not update context");
@@ -74,47 +104,50 @@ export function ContextForm({
   }
 
   return (
-    <div className="space-y-2">
+    <div className="space-y-3">
+      <p className="text-xs text-muted">
+        Record what is actually known. Missing values stay <span className="font-medium text-ink">unknown</span> and
+        are never treated as low risk.
+      </p>
       <div className="grid grid-cols-2 gap-2">
-        <select value={exposure} onChange={(event) => setExposure(event.target.value)} className={selectClass}>
-          {EXPOSURES.map((value) => (
-            <option key={value} value={value}>exposure: {value}</option>
-          ))}
-        </select>
-        <select value={reachability} onChange={(event) => setReachability(event.target.value)} className={selectClass}>
-          {REACHABILITIES.map((value) => (
-            <option key={value} value={value}>reachability: {value}</option>
-          ))}
-        </select>
-        <select value={environment} onChange={(event) => setEnvironment(event.target.value)} className={selectClass}>
-          {ENVIRONMENTS.map((value) => (
-            <option key={value} value={value}>environment: {value}</option>
-          ))}
-        </select>
-        <select value={scope} onChange={(event) => setScope(event.target.value)} className={selectClass}>
-          {SCOPES.map((value) => (
-            <option key={value} value={value}>scope: {value}</option>
-          ))}
-        </select>
-        <select value={method} onChange={(event) => setMethod(event.target.value)} className={selectClass}>
-          {METHODS.map((value) => (
-            <option key={value} value={value}>method: {value}</option>
-          ))}
-        </select>
-        <select value={confidence} onChange={(event) => setConfidence(event.target.value)} className={selectClass}>
-          {CONFIDENCES.map((value) => (
-            <option key={value} value={value}>confidence: {value}</option>
-          ))}
-        </select>
+        <SelectField label="Exposure" value={exposure} onChange={setExposure} options={EXPOSURES} />
+        <SelectField label="Reachability" value={reachability} onChange={setReachability} options={REACHABILITIES} />
+        <SelectField
+          label="Environment override"
+          value={environment}
+          onChange={setEnvironment}
+          options={ENVIRONMENTS}
+        />
+        <SelectField label="Dependency scope" value={scope} onChange={setScope} options={SCOPES} />
+        <SelectField label="Method" value={method} onChange={setMethod} options={METHODS} />
+        <SelectField label="Confidence" value={confidence} onChange={setConfidence} options={CONFIDENCES} />
       </div>
-      <input value={source} onChange={(event) => setSource(event.target.value)} placeholder="Source" className={inputClass} />
-      <input value={note} onChange={(event) => setNote(event.target.value)} placeholder="Context note" className={inputClass} />
-      <Button type="button" size="sm" variant="primary" onClick={save} disabled={pending}>
-        {pending ? <Loader2 size={13} className="animate-spin" /> : <Save size={13} />}
-        Save context
-      </Button>
-      {message ? <p className="text-xs text-success">{message}</p> : null}
-      {error ? <p className="text-xs text-critical">{error}</p> : null}
+      <label className="block">
+        <span className={LABEL}>Source</span>
+        <input
+          value={source}
+          onChange={(event) => setSource(event.target.value)}
+          placeholder="e.g. appsec review, runtime inventory"
+          className={inputClass}
+        />
+      </label>
+      <label className="block">
+        <span className={LABEL}>Note</span>
+        <input
+          value={note}
+          onChange={(event) => setNote(event.target.value)}
+          placeholder="Why this context is true, and what was checked"
+          className={inputClass}
+        />
+      </label>
+      <div className="flex flex-wrap items-center gap-2">
+        <Button type="button" size="sm" variant="primary" onClick={save} disabled={pending}>
+          {pending ? <Loader2 size={13} className="animate-spin" /> : <Save size={13} />}
+          Save context
+        </Button>
+        {message ? <span className="text-xs text-success">{message}</span> : null}
+        {error ? <span className="text-xs text-critical">{error}</span> : null}
+      </div>
     </div>
   );
 }

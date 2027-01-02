@@ -62,7 +62,7 @@ export default async function FindingsPage({
     listTargets(filters.campaign),
     listLabels(filters.campaign),
     view === "queue" ? listQueue(queueFilters) : Promise.resolve(null),
-    view === "queue" ? getQueueLaneCounts(queueFilters) : Promise.resolve(null),
+    view === "queue" ? getQueueLaneCounts({ ...queueFilters, lanes: undefined }) : Promise.resolve(null),
   ]);
 
   const totals = stats ?? {
@@ -83,12 +83,20 @@ export default async function FindingsPage({
   };
   const openCount = totals.open + totals.confirmed + totals.inProgress;
   const exportQuery = params.toString();
+  const activeLane = params.get("lane");
+  const hasQueueFilters = Boolean(
+    activeLane || params.get("target") || params.get("criticality") || params.get("environment") || params.get("owner") || params.get("include_accept"),
+  );
 
   return (
     <div>
       <PageHeader
         title="Findings"
-        description="Cross-tool vulnerability overview for this campaign."
+        description={
+          view === "queue"
+            ? "Decide what to fix first. Each vulnerability carries an explainable lane, owner, due date, and next action."
+            : "Inspect every per-tool finding and its triage and verification history."
+        }
         actions={
           <>
             <Link
@@ -96,7 +104,7 @@ export default async function FindingsPage({
               className={buttonClass("secondary", "sm")}
               prefetch={false}
             >
-              <Download size={14} /> Export JSON
+              <Download size={14} /> Export findings JSON
             </Link>
             <Link href="/targets" className={buttonClass("primary", "sm")}>
               Manage targets
@@ -125,14 +133,27 @@ export default async function FindingsPage({
 
       {view === "queue" ? (
         <div className="mb-4 grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-6">
-          {LANE_CARDS.map((lane) => (
-            <StatCard
-              key={lane.id}
-              label={lane.label}
-              value={laneCounts?.[lane.id] ?? 0}
-              accent={lane.accent}
-            />
-          ))}
+          {LANE_CARDS.map((lane) => {
+            const active = activeLane === lane.id;
+            const href = `/findings${withSearchParams(params, {
+              lane: active ? null : lane.id,
+              page: null,
+            })}`;
+            return (
+              <Link
+                key={lane.id}
+                href={href}
+                aria-label={active ? `Clear ${lane.label} filter` : `Filter queue to ${lane.label}`}
+                aria-current={active ? "true" : undefined}
+                className={clsx(
+                  "block rounded-xl transition-shadow hover:shadow-[0_2px_8px_rgba(16,24,40,0.08)] focus:outline-none focus-visible:ring-2 focus-visible:ring-accent",
+                  active ? "ring-2 ring-accent" : "",
+                )}
+              >
+                <StatCard label={lane.label} value={laneCounts?.[lane.id] ?? 0} accent={lane.accent} />
+              </Link>
+            );
+          })}
         </div>
       ) : (
         <div className="mb-4 grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-6">
@@ -158,25 +179,25 @@ export default async function FindingsPage({
             <input type="hidden" name="view" value="queue" />
             {params.get("campaign") ? <input type="hidden" name="campaign" value={params.get("campaign")!} /> : null}
             <div className="flex flex-wrap items-center gap-2">
-              <select name="lane" defaultValue={params.get("lane") ?? ""} className={selectClass}>
+              <select name="lane" aria-label="Filter by lane" defaultValue={params.get("lane") ?? ""} className={selectClass}>
                 <option value="">All active lanes</option>
-                {["act_now", "fix_now", "verify", "validate", "plan", "monitor"].map((lane) => (
+                {["act_now", "fix_now", "verify", "validate", "plan", "monitor", "accept"].map((lane) => (
                   <option key={lane} value={lane}>{lane.replaceAll("_", " ")}</option>
                 ))}
               </select>
-              <select name="target" defaultValue={params.get("target") ?? ""} className={selectClass}>
+              <select name="target" aria-label="Filter by target" defaultValue={params.get("target") ?? ""} className={selectClass}>
                 <option value="">All targets</option>
                 {targets.map((target) => (
                   <option key={target.slug} value={target.slug}>{target.slug}</option>
                 ))}
               </select>
-              <select name="criticality" defaultValue={params.get("criticality") ?? ""} className={selectClass}>
+              <select name="criticality" aria-label="Filter by criticality" defaultValue={params.get("criticality") ?? ""} className={selectClass}>
                 <option value="">Any criticality</option>
                 {["critical", "high", "medium", "low", "unknown"].map((value) => (
                   <option key={value} value={value}>{value}</option>
                 ))}
               </select>
-              <select name="environment" defaultValue={params.get("environment") ?? ""} className={selectClass}>
+              <select name="environment" aria-label="Filter by environment" defaultValue={params.get("environment") ?? ""} className={selectClass}>
                 <option value="">Any environment</option>
                 {["prod", "staging", "dev", "test", "unknown"].map((value) => (
                   <option key={value} value={value}>{value}</option>
@@ -184,6 +205,7 @@ export default async function FindingsPage({
               </select>
               <input
                 name="owner"
+                aria-label="Filter by owner"
                 defaultValue={params.get("owner") ?? ""}
                 placeholder="Owner"
                 className={`${inputClass} max-w-[180px]`}
@@ -191,6 +213,22 @@ export default async function FindingsPage({
               <button type="submit" className={buttonClass("primary", "sm")}>
                 Apply
               </button>
+              {hasQueueFilters ? (
+                <Link
+                  href={`/findings${withSearchParams(params, {
+                    lane: null,
+                    target: null,
+                    criticality: null,
+                    environment: null,
+                    owner: null,
+                    include_accept: null,
+                    page: null,
+                  })}`}
+                  className={buttonClass("ghost", "sm")}
+                >
+                  Clear filters
+                </Link>
+              ) : null}
               <label className="ml-auto flex items-center gap-1.5 text-xs text-muted">
                 <input type="checkbox" name="include_accept" value="true" defaultChecked={params.get("include_accept") === "true"} />
                 Show accept lane

@@ -130,15 +130,15 @@ export function recommendedActionFor(input: {
   if (lane === "verify") {
     return {
       type: "verify_fix",
-      summary: `Verify the fix for ${title} using a complete run that covers the affected subject`,
+      summary: "Verify the fix using a complete run that covers the affected subject",
       details: { requires_coverage: true },
     };
   }
   if (lane === "validate") {
-    return { type: "validate_finding", summary: `Validate ${title} (low confidence or unknown severity)` };
+    return { type: "validate_finding", summary: "Confirm the finding is valid — severity or confidence is missing or low" };
   }
   if (lane === "monitor") {
-    return { type: "monitor", summary: `Monitor ${title}; no immediate remediation required by policy` };
+    return { type: "monitor", summary: "Monitor; policy does not require immediate remediation" };
   }
 
   const fix = deriveFixMetadata(members);
@@ -161,7 +161,7 @@ export function recommendedActionFor(input: {
   if (timeSensitivity === "secret") {
     return {
       type: "rotate_secret",
-      summary: `Rotate the exposed credential and remove it from source for ${title}`,
+      summary: "Rotate the exposed credential and remove it from source control",
       details: { secret_handling: "Never copy secret values into plans or notes" },
     };
   }
@@ -184,7 +184,7 @@ export function recommendedActionFor(input: {
   }
   return {
     type: "investigate",
-    summary: `Investigate and remediate ${title}`,
+    summary: "Investigate this finding and record a remediation plan",
     details: { reason: "No structured fix metadata yet" },
   };
 }

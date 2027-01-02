@@ -12,6 +12,34 @@ const LANE_TONE: Record<string, "critical" | "high" | "medium" | "low" | "accent
   accept: "neutral",
 };
 
+const FACTOR_ORDER: Array<{ key: keyof DecisionPacket["factors"]; label: string }> = [
+  { key: "severity", label: "Severity" },
+  { key: "exploitability.kev", label: "Known exploited (KEV)" },
+  { key: "exploitability.epss", label: "EPSS exploit likelihood" },
+  { key: "exposure", label: "Exposure" },
+  { key: "reachability", label: "Reachability" },
+  { key: "criticality", label: "Target criticality" },
+  { key: "environment", label: "Environment" },
+  { key: "confidence", label: "Finding confidence" },
+  { key: "fix", label: "Fix availability" },
+  { key: "time_sensitivity", label: "Time sensitivity" },
+  { key: "lifecycle", label: "Lifecycle" },
+  { key: "detector_trust", label: "Detector trust" },
+];
+
+const SUMMARY_KEYS: Array<keyof DecisionPacket["factors"]> = [
+  "severity",
+  "exploitability.kev",
+  "exploitability.epss",
+  "exposure",
+  "reachability",
+  "confidence",
+];
+
+function humanize(value: string): string {
+  return value.replaceAll("_", " ");
+}
+
 export function DecisionPanel({
   packet,
   findingId,
@@ -19,13 +47,19 @@ export function DecisionPanel({
   packet: DecisionPacket;
   findingId?: string | null;
 }) {
+  const summary = SUMMARY_KEYS.map((key) => ({
+    key,
+    label: FACTOR_ORDER.find((entry) => entry.key === key)?.label ?? key,
+    factor: packet.factors[key],
+  }));
+
   return (
     <Card className="p-5">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <SectionTitle>Decision</SectionTitle>
           <div className="mt-2 flex flex-wrap items-center gap-2">
-            <Badge tone={LANE_TONE[packet.lane] ?? "neutral"}>{packet.lane.replaceAll("_", " ")}</Badge>
+            <Badge tone={LANE_TONE[packet.lane] ?? "neutral"}>{humanize(packet.lane)}</Badge>
             <span className="text-xs text-muted">
               score {packet.rank_score} · rule {packet.matched_rule} · policy {packet.policy_id} v{packet.policy_version}
             </span>
@@ -60,43 +94,64 @@ export function DecisionPanel({
         <div className="mt-0.5 text-sm font-medium text-ink">{packet.recommended_action.summary}</div>
       </div>
 
+      <div className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-3">
+        {summary.map(({ key, label, factor }) => (
+          <div key={key} className="rounded-lg border border-line px-3 py-2">
+            <div className="text-[10px] uppercase tracking-wide text-faint">{label}</div>
+            <div className={factor.bucket === "unknown" ? "mt-0.5 text-xs italic text-faint" : "mt-0.5 text-xs font-medium text-ink"}>
+              {humanize(factor.bucket)}
+            </div>
+          </div>
+        ))}
+      </div>
+
       <div className="mt-4">
         <div className="text-[10px] uppercase tracking-wide text-faint">Rationale</div>
-        <ul className="mt-1 space-y-1 text-xs text-muted">
+        <ul className="mt-1 space-y-1 text-xs leading-5 text-muted">
           {packet.explanation.map((line, index) => (
             <li key={index}>• {line}</li>
           ))}
         </ul>
       </div>
 
-      <div className="mt-4 overflow-hidden rounded-lg border border-line">
-        <table className="w-full text-left text-xs">
-          <thead>
-            <tr className="border-b border-line bg-[#fafbfc] text-[10px] font-semibold uppercase tracking-wider text-faint">
-              <th className="px-3 py-2">Factor</th>
-              <th className="px-3 py-2">Bucket</th>
-              <th className="px-3 py-2">Source</th>
-              <th className="px-3 py-2">As of</th>
-              <th className="px-3 py-2">Detail</th>
-            </tr>
-          </thead>
-          <tbody>
-            {Object.entries(packet.factors).map(([key, factor]) => (
-              <tr key={key} className="border-b border-line last:border-0">
-                <td className="px-3 py-2 font-medium text-ink">{key}</td>
-                <td className="px-3 py-2">
-                  <span className={factor.bucket === "unknown" ? "text-faint italic" : "text-ink"}>
-                    {factor.bucket}
-                  </span>
-                </td>
-                <td className="px-3 py-2 text-muted">{factor.source}</td>
-                <td className="px-3 py-2 text-muted">{factor.as_of ? factor.as_of.slice(0, 10) : "—"}</td>
-                <td className="px-3 py-2 text-muted">{factor.detail ?? "—"}</td>
+      <details className="mt-4 rounded-lg border border-line">
+        <summary className="cursor-pointer px-3 py-2 text-xs font-medium text-ink focus:outline-none focus-visible:ring-2 focus-visible:ring-accent">
+          All {FACTOR_ORDER.length} factors — source, as-of date, and confidence
+        </summary>
+        <div className="overflow-x-auto border-t border-line">
+          <table className="w-full text-left text-xs">
+            <thead>
+              <tr className="border-b border-line bg-[#fafbfc] text-[10px] font-semibold uppercase tracking-wider text-faint">
+                <th className="px-3 py-2">Factor</th>
+                <th className="px-3 py-2">Value</th>
+                <th className="px-3 py-2">Source</th>
+                <th className="px-3 py-2">As of</th>
+                <th className="px-3 py-2">Confidence</th>
+                <th className="px-3 py-2">Detail</th>
               </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
+            </thead>
+            <tbody>
+              {FACTOR_ORDER.map(({ key, label }) => {
+                const factor = packet.factors[key];
+                return (
+                  <tr key={key} className="border-b border-line last:border-0">
+                    <td className="px-3 py-2 font-medium text-ink">{label}</td>
+                    <td className="px-3 py-2">
+                      <span className={factor.bucket === "unknown" ? "italic text-faint" : "text-ink"}>
+                        {humanize(factor.bucket)}
+                      </span>
+                    </td>
+                    <td className="px-3 py-2 text-muted">{factor.source}</td>
+                    <td className="px-3 py-2 text-muted">{factor.as_of ? factor.as_of.slice(0, 10) : "—"}</td>
+                    <td className="px-3 py-2 text-muted">{factor.confidence}</td>
+                    <td className="px-3 py-2 text-muted">{factor.detail ?? "—"}</td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+      </details>
     </Card>
   );
 }

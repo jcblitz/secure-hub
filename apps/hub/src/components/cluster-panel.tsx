@@ -56,9 +56,8 @@ export function ClusterPanel({
           {clusters.map((cluster) => (
             <Link
               key={cluster.id}
-              href={`/findings?view=queue`}
-              className="block rounded-lg border border-line px-3 py-2 text-xs hover:border-line-strong"
-              title={cluster.id}
+              href={`/clusters/${cluster.id}`}
+              className="block rounded-lg border border-line px-3 py-2 text-xs hover:border-line-strong hover:bg-canvas"
             >
               <span className="font-medium text-ink">{cluster.title}</span>
               <span className="ml-2 text-muted">{cluster.weakness_cwe ?? ""}</span>
