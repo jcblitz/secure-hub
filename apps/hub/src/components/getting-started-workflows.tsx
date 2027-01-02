@@ -30,25 +30,11 @@ function Step({ index, title, children }: { index: number; title: string; childr
 }
 
 export function GettingStartedWorkflows() {
-  const [mode, setMode] = useState<Mode>("manual");
+  const [mode, setMode] = useState<Mode>("agent");
 
   return (
     <div>
       <div role="tablist" aria-label="Choose how to work an issue" className="mb-4 inline-flex rounded-xl border border-line bg-surface p-1">
-        <button
-          type="button"
-          role="tab"
-          id="workflow-tab-manual"
-          aria-selected={mode === "manual"}
-          aria-controls="workflow-panel-manual"
-          onClick={() => setMode("manual")}
-          className={clsx(
-            "inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-accent",
-            mode === "manual" ? "bg-accent-soft text-accent-ink" : "text-muted hover:bg-canvas hover:text-ink",
-          )}
-        >
-          <ListChecks size={14} /> Work it manually
-        </button>
         <button
           type="button"
           role="tab"
@@ -62,6 +48,20 @@ export function GettingStartedWorkflows() {
           )}
         >
           <Bot size={14} /> Hand it to an agent
+        </button>
+        <button
+          type="button"
+          role="tab"
+          id="workflow-tab-manual"
+          aria-selected={mode === "manual"}
+          aria-controls="workflow-panel-manual"
+          onClick={() => setMode("manual")}
+          className={clsx(
+            "inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-accent",
+            mode === "manual" ? "bg-accent-soft text-accent-ink" : "text-muted hover:bg-canvas hover:text-ink",
+          )}
+        >
+          <ListChecks size={14} /> Work it manually
         </button>
       </div>
 

@@ -390,11 +390,12 @@ export default function GettingStartedPage() {
       <section id="work-an-issue" aria-labelledby="work-heading" className="scroll-mt-20">
         <div className="max-w-3xl">
           <h2 id="work-heading" className="text-2xl font-semibold tracking-tight text-ink">
-            Work an issue manually or with an agent
+            Work an issue with an agent — or manually when needed
           </h2>
           <p className="mt-2 text-sm leading-6 text-muted">
-            You can drive the entire loop from the web UI, or hand the same finding and evidence to a coding agent
-            through a generated prompt. The data, decision, and verification rules are the same either way.
+            Start by handing the finding and evidence to a coding agent through a generated prompt. You can still drive
+            the entire loop yourself from the web UI whenever that is the better fit. The data, decision, and
+            verification rules are the same either way.
           </p>
         </div>
         <div className="mt-5">
