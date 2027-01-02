@@ -49,13 +49,11 @@ Supported formats are documented in [Supported sources](docs/supported.md).
 
 ## Screenshots
 
-| Findings dashboard | Finding detail |
+| Findings dashboard | Priority Queue |
 | --- | --- |
-| ![Findings dashboard](docs/assets/findings.jpeg) | ![Finding detail](docs/assets/finding-detail.jpeg) |
+| ![Findings dashboard](docs/assets/findings.png) | ![Finding detail](docs/assets/priority-queue.png) |
 
-![Target import](docs/assets/target-import.jpeg)
-
-Replace the placeholder files in `docs/assets/` with real screenshots.
+![Target import](docs/assets/target.png)
 
 ## Quick start
 
