@@ -12,6 +12,9 @@ export function TargetForm() {
   const [kind, setKind] = useState("repo");
   const [externalRef, setExternalRef] = useState("");
   const [labels, setLabels] = useState("");
+  const [criticality, setCriticality] = useState("unknown");
+  const [owner, setOwner] = useState("");
+  const [environment, setEnvironment] = useState("unknown");
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -28,6 +31,9 @@ export function TargetForm() {
           name: name || slug,
           kind,
           external_ref: externalRef || undefined,
+          criticality,
+          owner: owner || undefined,
+          environment,
           labels: labels
             .split(",")
             .map((label) => label.trim())
@@ -40,6 +46,9 @@ export function TargetForm() {
       setName("");
       setExternalRef("");
       setLabels("");
+      setCriticality("unknown");
+      setOwner("");
+      setEnvironment("unknown");
       router.refresh();
     } catch (caught) {
       setError(caught instanceof Error ? caught.message : "Could not create target");
@@ -49,7 +58,7 @@ export function TargetForm() {
   }
 
   return (
-    <form onSubmit={submit} className="grid gap-2 sm:grid-cols-2 xl:grid-cols-5">
+    <form onSubmit={submit} className="grid gap-2 sm:grid-cols-2 xl:grid-cols-4">
       <input
         required
         value={slug}
@@ -76,6 +85,22 @@ export function TargetForm() {
         placeholder="Repo URL / base URL"
         className={inputClass}
       />
+      <select value={criticality} onChange={(event) => setCriticality(event.target.value)} className={selectClass}>
+        {["unknown", "low", "medium", "high", "critical"].map((value) => (
+          <option key={value} value={value}>criticality: {value}</option>
+        ))}
+      </select>
+      <select value={environment} onChange={(event) => setEnvironment(event.target.value)} className={selectClass}>
+        {["unknown", "prod", "staging", "dev", "test"].map((value) => (
+          <option key={value} value={value}>environment: {value}</option>
+        ))}
+      </select>
+      <input
+        value={owner}
+        onChange={(event) => setOwner(event.target.value)}
+        placeholder="Owner / team"
+        className={inputClass}
+      />
       <div className="flex gap-2">
         <input
           value={labels}
@@ -88,7 +113,7 @@ export function TargetForm() {
           Add
         </Button>
       </div>
-      {error ? <p className="text-xs text-critical sm:col-span-2 xl:col-span-5">{error}</p> : null}
+      {error ? <p className="text-xs text-critical sm:col-span-2 xl:col-span-4">{error}</p> : null}
     </form>
   );
 }

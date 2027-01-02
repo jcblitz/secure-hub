@@ -10,6 +10,7 @@ const SEVERITIES = [
   { value: "medium", label: "Medium" },
   { value: "low", label: "Low" },
   { value: "info", label: "Info" },
+  { value: "unscored", label: "Unscored" },
 ];
 
 const STATUSES = [
@@ -37,7 +38,7 @@ export function FilterBar({
   targets: Array<{ slug: string; name: string }>;
   labels: Array<{ name: string }>;
   tools: string[];
-  severities: { critical: number; high: number; medium: number; low: number; info: number };
+  severities: { critical: number; high: number; medium: number; low: number; info: number; unscored: number };
 }) {
   const selectedSeverities = params.getAll("severity");
   const activeSeverity = selectedSeverities.length === 1 ? selectedSeverities[0] : null;
@@ -91,18 +92,19 @@ export function FilterBar({
         {hidden.map((entry) => (
           <input key={entry.name} type="hidden" name={entry.name} value={entry.value} />
         ))}
-        <div className="flex flex-col gap-2 xl:flex-row xl:items-center">
-          <div className="relative min-w-0 flex-1">
+        <div className="space-y-2">
+          <div className="relative min-w-0">
             <Search size={15} className="pointer-events-none absolute left-2.5 top-2.5 text-faint" />
             <input
               name="q"
+              aria-label="Search findings"
               defaultValue={params.get("q") ?? ""}
               placeholder="Search findings, descriptions, categories, targets…"
               className={`${inputClass} pl-8`}
             />
           </div>
           <div className="flex flex-wrap items-center gap-2">
-            <select name="status" defaultValue={params.get("status") ?? ""} className={selectClass}>
+            <select name="status" aria-label="Filter by status" defaultValue={params.get("status") ?? ""} className={selectClass}>
               <option value="">All statuses</option>
               {STATUSES.map((status) => (
                 <option key={status} value={status}>
@@ -112,6 +114,7 @@ export function FilterBar({
             </select>
             <select
               name="verification"
+              aria-label="Filter by verification"
               defaultValue={params.get("verification") ?? ""}
               className={selectClass}
             >
@@ -122,7 +125,7 @@ export function FilterBar({
                 </option>
               ))}
             </select>
-            <select name="tool" defaultValue={params.get("tool") ?? ""} className={selectClass}>
+            <select name="tool" aria-label="Filter by tool" defaultValue={params.get("tool") ?? ""} className={selectClass}>
               <option value="">All tools</option>
               {tools.map((tool) => (
                 <option key={tool} value={tool}>
@@ -130,7 +133,7 @@ export function FilterBar({
                 </option>
               ))}
             </select>
-            <select name="target" defaultValue={params.get("target") ?? ""} className={selectClass}>
+            <select name="target" aria-label="Filter by target" defaultValue={params.get("target") ?? ""} className={selectClass}>
               <option value="">All targets</option>
               {targets.map((target) => (
                 <option key={target.slug} value={target.slug}>
@@ -138,7 +141,7 @@ export function FilterBar({
                 </option>
               ))}
             </select>
-            <select name="label" defaultValue={params.get("label") ?? ""} className={selectClass}>
+            <select name="label" aria-label="Filter by label" defaultValue={params.get("label") ?? ""} className={selectClass}>
               <option value="">All labels</option>
               {labels.map((label) => (
                 <option key={label.name} value={label.name}>
@@ -146,12 +149,12 @@ export function FilterBar({
                 </option>
               ))}
             </select>
-            <select name="detection" defaultValue={params.get("detection") ?? ""} className={selectClass}>
+            <select name="detection" aria-label="Filter by detection state" defaultValue={params.get("detection") ?? ""} className={selectClass}>
               <option value="">Any detection</option>
               <option value="detected">Detected</option>
               <option value="not_detected">Not detected</option>
             </select>
-            <select name="sort" defaultValue={params.get("sort") ?? "severity"} className={selectClass}>
+            <select name="sort" aria-label="Sort findings" defaultValue={params.get("sort") ?? "severity"} className={selectClass}>
               <option value="severity">Sort: severity</option>
               <option value="last_seen">Sort: last seen</option>
               <option value="first_seen">Sort: first seen</option>
@@ -161,10 +164,21 @@ export function FilterBar({
               <SlidersHorizontal size={13} /> Apply
             </button>
             <Link
-              href={`/findings${campaign ? `?campaign=${encodeURIComponent(campaign)}` : ""}`}
+              href={`/findings${withSearchParams(params, {
+                q: null,
+                status: null,
+                verification: null,
+                tool: null,
+                target: null,
+                label: null,
+                detection: null,
+                sort: null,
+                severity: null,
+                page: null,
+              })}`}
               className={buttonClass("ghost", "sm")}
             >
-              Clear
+              Clear filters
             </Link>
           </div>
         </div>

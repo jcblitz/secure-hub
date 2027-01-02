@@ -44,9 +44,14 @@ export function FindingActions({
   const router = useRouter();
   const [statusValue, setStatusValue] = useState<FindingStatus>(status);
   const [statusNote, setStatusNote] = useState("");
+  const [riskUntil, setRiskUntil] = useState("");
+  const [riskReason, setRiskReason] = useState("");
   const [verificationResult, setVerificationResult] = useState<"verified" | "failed" | "blocked">("verified");
   const [verificationMethod, setVerificationMethod] = useState<(typeof METHODS)[number]>("rerun");
   const [verificationNote, setVerificationNote] = useState("");
+  const [verificationRunId, setVerificationRunId] = useState("");
+  const [verificationForce, setVerificationForce] = useState(false);
+  const [verificationReason, setVerificationReason] = useState("");
   const [note, setNote] = useState("");
   const [pending, setPending] = useState<string | null>(null);
   const [message, setMessage] = useState<string | null>(null);
@@ -123,6 +128,23 @@ export function FindingActions({
               </option>
             ))}
           </select>
+          {statusValue === "risk_accepted" ? (
+            <>
+              <input
+                type="date"
+                value={riskUntil}
+                onChange={(event) => setRiskUntil(event.target.value)}
+                className={inputClass}
+                aria-label="Risk acceptance expiry"
+              />
+              <input
+                value={riskReason}
+                onChange={(event) => setRiskReason(event.target.value)}
+                placeholder="Reason for risk acceptance (required)"
+                className={inputClass}
+              />
+            </>
+          ) : null}
           <input
             value={statusNote}
             onChange={(event) => setStatusNote(event.target.value)}
@@ -132,14 +154,22 @@ export function FindingActions({
           <Button
             type="button"
             size="sm"
-            disabled={pending === "status"}
+            disabled={
+              pending === "status" ||
+              (statusValue === "risk_accepted" && (!riskUntil || !riskReason.trim()))
+            }
             onClick={() =>
               run(
                 "status",
                 () =>
                   request(`/api/v1/findings/${findingId}`, {
                     method: "PATCH",
-                    body: JSON.stringify({ status: statusValue, note: statusNote || undefined }),
+                    body: JSON.stringify({
+                      status: statusValue,
+                      note: statusNote || undefined,
+                      risk_accepted_until: riskUntil || undefined,
+                      risk_accepted_reason: riskReason || undefined,
+                    }),
                   }),
                 "Status updated",
               )
@@ -177,6 +207,28 @@ export function FindingActions({
               </option>
             ))}
           </select>
+          <input
+            value={verificationRunId}
+            onChange={(event) => setVerificationRunId(event.target.value)}
+            placeholder="Rerun run ID (required for coverage-checked rerun verification)"
+            className={inputClass}
+          />
+          <label className="flex items-center gap-1.5 text-[11px] text-muted">
+            <input
+              type="checkbox"
+              checked={verificationForce}
+              onChange={(event) => setVerificationForce(event.target.checked)}
+            />
+            Override coverage gate (requires reason)
+          </label>
+          {verificationForce ? (
+            <input
+              value={verificationReason}
+              onChange={(event) => setVerificationReason(event.target.value)}
+              placeholder="Reason for overriding coverage"
+              className={inputClass}
+            />
+          ) : null}
           <textarea
             value={verificationNote}
             onChange={(event) => setVerificationNote(event.target.value)}
@@ -186,7 +238,7 @@ export function FindingActions({
           <Button
             type="button"
             size="sm"
-            disabled={pending === "verification" || !verificationNote.trim()}
+            disabled={pending === "verification"}
             onClick={() =>
               run(
                 "verification",
@@ -196,7 +248,10 @@ export function FindingActions({
                     body: JSON.stringify({
                       result: verificationResult,
                       method: verificationMethod,
-                      note: verificationNote,
+                      note: verificationNote || undefined,
+                      run_id: verificationRunId || undefined,
+                      force: verificationForce || undefined,
+                      reason: verificationReason || undefined,
                     }),
                   }),
                 "Verification recorded",

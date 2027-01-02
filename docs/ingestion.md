@@ -48,7 +48,10 @@ upload does not create a run.
     "name": "Acme Billing API",
     "kind": "repo",
     "external_ref": "https://github.com/acme/billing-api",
-    "labels": ["owner:platform", "project:payments"]
+    "labels": ["owner:platform", "project:payments"],
+    "criticality": "high",
+    "owner": "platform",
+    "environment": "prod"
   },
   "campaign": "main",
   "campaign_create": false,
@@ -59,6 +62,11 @@ upload does not create a run.
     "started_at": "2026-12-12T10:00:00Z",
     "completed_at": "2026-12-12T11:30:00Z",
     "scope": ["src/"],
+    "coverage": {
+      "subjects": [
+        { "kind": "file", "key": "src", "match": "prefix" }
+      ]
+    },
     "summary": { "units_failed": 0 }
   },
   "findings": [
@@ -72,6 +80,14 @@ upload does not create a run.
       "impact": "Cross-tenant disclosure.",
       "category": "sql-injection",
       "cwe": ["CWE-89"],
+      "advisory_ids": ["CVE-2024-9143"],
+      "rule_id": "sql-injection",
+      "fix": {
+        "available": true,
+        "versions": ["1.0.12"],
+        "package": "path-to-regexp",
+        "ecosystem": "npm"
+      },
       "severity": "high",
       "confidence": "high",
       "status_hint": "confirmed",
@@ -114,6 +130,48 @@ upload does not create a run.
   "metadata": { "files": ["findings.json"] }
 }
 ```
+
+### Decision, coverage, and canonical field additions
+
+- **Severity `unscored`**: missing or unrecognized source severity maps to `unscored`, not `info`.
+  Explicit `informational`/`info` source values still map to `info`. Decision packets treat
+  unscored severity as unknown (`validate` lane), never as low risk.
+- **Finding additions** (all optional): `advisory_ids` (normalized CVE/GHSA/OSV IDs used for
+  KEV/EPSS matching), `rule_id` (detector rule key for trust calibration), `fix` (`available`,
+  `versions`, `package`, `ecosystem`, `purl`, `notes` used for remediation plans and fix factors).
+  Adapters populate these where the source provides them; evidence/remediation fallbacks are also
+  derived for existing sources.
+- **Target context additions**: `target.criticality` (`critical|high|medium|low|unknown`),
+  `target.owner`, `target.environment` (`prod|staging|dev|test|unknown`). On create, provided
+  values are stored. On an existing target, ingest does not overwrite operator-owned context.
+  Factor derivation falls back to labels when explicit fields are unknown: `criticality:*`/`tier:*`,
+  `owner:*`, `env:*`/`environment:*`.
+- **Run coverage**: `run.coverage.subjects[]` (`kind`: file/package/url/asset/host/endpoint/
+  repository/other; `key`; `match`: `exact|prefix`) declares what the run covered. If absent, the
+  hub infers file prefix subjects from `run.scope` only for source-based runs
+  (`security-audit-skill`, `sarif:*`) and marks them `source: inferred`. Otherwise coverage is
+  unknown. Run detail/API exposes normalized subjects and source. Coverage gates verification:
+  see below.
+- **Verification fields**: `POST /findings/:id/verification` and
+  `secure-hub findings verify` accept `run_id`, `force`, and `reason`. `verified` results with
+  method `rerun`/`artex_retest` require a `run_id` whose coverage includes every active subject
+  reference of the finding's vulnerability; otherwise the request fails with `409
+  coverage_insufficient` unless `force: true` with a non-empty `reason`. `manual`/`other`
+  verification requires a note or reason and is stored with `coverage_ok=false`. Every verification
+  stores `run_id`, `coverage_ok`, `force`, and `reason` for audit and metrics.
+- **Vulnerability linkage**: each new finding gets a vulnerability record (1:1 by authority
+  identity initially). Accepted duplicate links merge vulnerabilities and move member findings;
+  split moves selected findings into a new vulnerability. Aliases preserve tool/fingerprint
+  remapping. Merge/split events are recorded in `vulnerability_events`.
+- **Decision packets**: derived rows in `decision_packets` store policy id/version, lane,
+  rank score, matched rule, all factor facts (bucket, known, source, as-of, confidence, detail),
+  lifecycle, confidence, owner, due date, recommended action, and explanation. Packets are
+  recomputed after ingest, triage, verification, merge/split, context change, target context
+  update, intel sync, and policy update. Factor buckets/points and default lane rules are defined
+  in `packages/contracts/src/decisions.ts`.
+- **Remediation context** (separate endpoints, not ingest): exposure/reachability/dependency scope
+  context with method/source/confidence/audit; remediation plans with action, validation, rollback,
+  effort; feedback events feed detector trust and metrics.
 
 ### Validation limits
 
@@ -221,7 +279,8 @@ Input: `report/findings.json` from `merge-units.cjs` (object with `findings`, `s
 - Fingerprint: sorted `partialFingerprints` values; otherwise a hash of rule id, URI, line and
   message.
 - Severity: `properties["security-severity"]` when present (9+ critical, 7+ high, 4+ medium, >0
-  low), otherwise `level` (error/high, warning/medium, note/low).
+  low), otherwise `level` (error/high, warning/medium, note/low). Missing/unmapped severity is
+  `unscored`.
 - Results with `suppressions` are imported as `risk_accepted`.
 - `invocations[].executionSuccessful === false` marks the run partial.
 
@@ -283,7 +342,7 @@ is acceptable.
 | `AVDID` / `ID` + `Target` + `CauseMetadata.StartLine` | misconfiguration `source_id` / `source_fingerprint` |
 | `RuleID` + `Target` + `StartLine` | secret `source_id` / `source_fingerprint` |
 | `Title` / `Description` | title / description |
-| `Severity` (`CRITICAL`…`UNKNOWN`) | severity (`UNKNOWN` → `info`) |
+| `Severity` (`CRITICAL`…`UNKNOWN`) | severity (`UNKNOWN` → `unscored`) |
 | `CweIDs` | cwe |
 | `Result.Target` / `Result.Class` | location (source file for config/lang/secret, asset for OS packages) |
 | `PkgName`, `InstalledVersion`, `FixedVersion`, `Status` | evidence, source metadata and upgrade remediation |

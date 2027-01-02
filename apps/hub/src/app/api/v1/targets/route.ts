@@ -24,6 +24,9 @@ export async function POST(req: Request) {
       externalRef: input.external_ref,
       description: input.description,
       labels: input.labels,
+      criticality: input.criticality,
+      owner: input.owner,
+      environment: input.environment,
     });
     return Response.json(target, { status: 201 });
   } catch (error) {

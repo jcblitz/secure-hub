@@ -4,15 +4,21 @@ import { getRuntimeSettings } from "@/lib/catalog/service";
 import { Card, PageHeader, SectionTitle } from "@/components/ui";
 import { SettingsForm } from "@/components/settings-form";
 import { TokenManager } from "@/components/token-manager";
+import { PolicyEditor } from "@/components/policy-editor";
+import { getActivePolicy } from "@/lib/decisions/policy";
+import { listIntelSyncs } from "@/lib/intel/service";
+import { Badge } from "@/components/ui";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Settings" };
 
 export default async function SettingsPage() {
-  const [session, tokens, settings] = await Promise.all([
+  const [session, tokens, settings, policy, intelSyncs] = await Promise.all([
     getSession(),
     listApiTokens(),
     getRuntimeSettings(),
+    getActivePolicy(),
+    listIntelSyncs(),
   ]);
 
   return (
@@ -58,6 +64,49 @@ export default async function SettingsPage() {
 
         <div className="space-y-4">
           <SettingsForm artexBaseUrl={settings.artexBaseUrl} publicBaseUrl={settings.publicBaseUrl} />
+
+          <Card className="p-5">
+            <div className="flex items-center justify-between gap-2">
+              <SectionTitle>Decision policy</SectionTitle>
+              <Badge tone="neutral">{policy.id} v{policy.version}</Badge>
+            </div>
+            <p className="mt-1 text-xs text-muted">
+              Saving validates the policy, increments its version, and recomputes every decision packet.
+            </p>
+            <div className="mt-3">
+              <PolicyEditor initialPolicy={policy} />
+            </div>
+          </Card>
+
+          <Card className="p-5">
+            <SectionTitle>Exploit intel sync</SectionTitle>
+            {intelSyncs.length ? (
+              <table className="mt-3 w-full text-left text-xs">
+                <thead>
+                  <tr className="border-b border-line text-[10px] uppercase tracking-wider text-faint">
+                    <th className="px-2 py-1.5">Source</th>
+                    <th className="px-2 py-1.5">Last success</th>
+                    <th className="px-2 py-1.5">As of</th>
+                    <th className="px-2 py-1.5">Records</th>
+                    <th className="px-2 py-1.5">Error</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {intelSyncs.map((sync) => (
+                    <tr key={sync.source} className="border-b border-line last:border-0">
+                      <td className="px-2 py-1.5 font-medium">{sync.source}</td>
+                      <td className="px-2 py-1.5 text-muted">{sync.lastSuccessAt.toISOString().slice(0, 19).replace("T", " ")}</td>
+                      <td className="px-2 py-1.5 text-muted">{sync.asOfDate ?? "—"}</td>
+                      <td className="px-2 py-1.5 text-muted">{sync.recordCount}</td>
+                      <td className="px-2 py-1.5 text-critical">{sync.lastError ?? "—"}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            ) : (
+              <p className="mt-2 text-xs text-faint">No intel sync has run yet. Run <code>npm run intel:sync</code>.</p>
+            )}
+          </Card>
 
           <Card className="p-5">
             <SectionTitle>Ingestion quick reference</SectionTitle>

@@ -6,6 +6,7 @@ import { getRuntimeSettings } from "@/lib/catalog/service";
 import { ApiError } from "@/lib/http";
 import { FindingActions } from "@/components/finding-actions";
 import { LinkActions } from "@/components/link-actions";
+import { ContextForm } from "@/components/context-form";
 import { Markdown } from "@/components/markdown";
 import {
   ConditionsSection,
@@ -112,6 +113,26 @@ export default async function FindingDetailPage({
         </div>
       ) : null}
 
+      {finding.decision && finding.vulnerability ? (
+        <Card className="mb-4 p-4">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex flex-wrap items-center gap-2">
+              <Badge tone="accent">{finding.decision.lane.replaceAll("_", " ")}</Badge>
+              <span className="text-xs text-muted">
+                Decision score {finding.decision.rank_score} · policy {finding.decision.policy_id} v
+                {finding.decision.policy_version} · {finding.decision.recommended_action.summary}
+              </span>
+            </div>
+            <Link
+              href={`/vulnerabilities/${finding.vulnerability.id}${campaign ? `?campaign=${encodeURIComponent(campaign)}` : ""}`}
+              className="text-xs font-medium text-accent hover:underline"
+            >
+              Open vulnerability decision →
+            </Link>
+          </div>
+        </Card>
+      ) : null}
+
       <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_360px]">
         <div className="space-y-4">
           <Card className="p-5">
@@ -178,6 +199,27 @@ export default async function FindingDetailPage({
         </div>
 
         <div className="space-y-4">
+          {finding.vulnerability ? (
+            <Card className="p-4">
+              <div className="flex items-start justify-between gap-2">
+                <SectionTitle>Exposure and reachability context</SectionTitle>
+                <Link
+                  href={`/vulnerabilities/${finding.vulnerability.id}${campaign ? `?campaign=${encodeURIComponent(campaign)}` : ""}`}
+                  className="shrink-0 text-[11px] font-medium text-accent hover:underline"
+                >
+                  Decision & group
+                </Link>
+              </div>
+              <p className="mt-1 text-xs text-muted">
+                Shared across the vulnerability group. Context recorded here changes the decision lane for every
+                member finding.
+              </p>
+              <div className="mt-3">
+                <ContextForm vulnerabilityId={finding.vulnerability.id} initial={finding.context} />
+              </div>
+            </Card>
+          ) : null}
+
           <FindingActions
             findingId={finding.id}
             status={finding.status}

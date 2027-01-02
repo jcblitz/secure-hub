@@ -1,5 +1,5 @@
 import { and, asc, count, countDistinct, desc, eq, inArray, sql } from "drizzle-orm";
-import type { TargetKind } from "@secure-hub/contracts";
+import type { TargetCriticality, TargetEnvironment, TargetKind } from "@secure-hub/contracts";
 import { getDb } from "@/db/client";
 import {
   appSettings,
@@ -8,6 +8,7 @@ import {
   findings,
   labels,
   runArtifacts,
+  runCoverage,
   runs,
   targetLabels,
   targets,
@@ -136,6 +137,9 @@ export async function createTarget(input: {
   externalRef?: string;
   description?: string;
   labels?: string[];
+  criticality?: TargetCriticality;
+  owner?: string;
+  environment?: TargetEnvironment;
 }) {
   const db = getDb();
   const existing = await db.select({ id: targets.id }).from(targets).where(eq(targets.slug, input.slug)).limit(1);
@@ -149,6 +153,9 @@ export async function createTarget(input: {
       kind: input.kind,
       externalRef: input.externalRef ?? null,
       description: input.description ?? null,
+      criticality: input.criticality ?? "unknown",
+      owner: input.owner ?? null,
+      environment: input.environment ?? "unknown",
     })
     .returning();
   if (input.labels?.length) await setTargetLabels(inserted[0]!.id, input.labels);
@@ -157,7 +164,15 @@ export async function createTarget(input: {
 
 export async function updateTarget(
   slug: string,
-  input: { name?: string; kind?: TargetKind; externalRef?: string | null; description?: string | null },
+  input: {
+    name?: string;
+    kind?: TargetKind;
+    externalRef?: string | null;
+    description?: string | null;
+    criticality?: TargetCriticality;
+    owner?: string | null;
+    environment?: TargetEnvironment;
+  },
 ) {
   const db = getDb();
   const rows = await db.select().from(targets).where(eq(targets.slug, slug)).limit(1);
@@ -170,9 +185,20 @@ export async function updateTarget(
       kind: input.kind ?? target.kind,
       externalRef: input.externalRef === undefined ? target.externalRef : input.externalRef,
       description: input.description === undefined ? target.description : input.description,
+      criticality: input.criticality ?? target.criticality,
+      owner: input.owner === undefined ? target.owner : input.owner,
+      environment: input.environment ?? target.environment,
       updatedAt: new Date(),
     })
     .where(eq(targets.id, target.id));
+  if (
+    input.criticality !== undefined ||
+    input.owner !== undefined ||
+    input.environment !== undefined
+  ) {
+    const { recomputeVulnerabilitiesForTarget } = await import("@/lib/decisions/packets");
+    await recomputeVulnerabilitiesForTarget(target.id);
+  }
   return getTarget(slug);
 }
 
@@ -407,12 +433,24 @@ export async function getRun(id: string) {
     .where(eq(runArtifacts.runId, id))
     .orderBy(asc(runArtifacts.createdAt));
 
+  const coverage = await db
+    .select()
+    .from(runCoverage)
+    .where(eq(runCoverage.runId, id));
+
   return {
     ...row.run,
     target: row.target,
     campaign: row.campaign,
     findings: occurrences,
     artifacts,
+    coverage: coverage.map((entry) => ({
+      kind: entry.subjectKind,
+      key: entry.subjectKey,
+      match: entry.matchMode,
+      source: entry.source,
+      label: entry.label,
+    })),
   };
 }
 

@@ -30,6 +30,9 @@ async function ensureTarget(input: {
   kind: TargetKind;
   externalRef?: string;
   labels: string[];
+  criticality?: "critical" | "high" | "medium" | "low" | "unknown";
+  environment?: "prod" | "staging" | "dev" | "test" | "unknown";
+  owner?: string;
 }) {
   const db = getDb();
   let row = (await db.select().from(targets).where(eq(targets.slug, input.slug)).limit(1))[0];
@@ -44,6 +47,9 @@ async function ensureTarget(input: {
           kind: input.kind,
           externalRef: input.externalRef,
           description: `Demo target ${input.name}`,
+          criticality: input.criticality ?? "unknown",
+          environment: input.environment ?? "unknown",
+          owner: input.owner ?? null,
         })
         .returning()
     )[0]!;
@@ -452,6 +458,9 @@ async function seedDemo(): Promise<void> {
     kind: "repo",
     externalRef: "https://github.com/acme/billing-api",
     labels: ["owner:platform", "project:payments"],
+    criticality: "critical",
+    environment: "prod",
+    owner: "platform",
   });
   await ensureTarget({
     slug: "shop.acme.com",
@@ -459,6 +468,9 @@ async function seedDemo(): Promise<void> {
     kind: "web",
     externalRef: "https://shop.acme.com",
     labels: ["owner:commerce", "project:storefront"],
+    criticality: "high",
+    environment: "prod",
+    owner: "commerce",
   });
   await ensureCampaign("experiment/jwt-hardening", "JWT hardening experiment");
 

@@ -64,6 +64,10 @@ export class HubClient {
     return this.request<T>(path, { method: "POST", body });
   }
 
+  put<T = unknown>(path: string, body: unknown) {
+    return this.request<T>(path, { method: "PUT", body });
+  }
+
   patch<T = unknown>(path: string, body: unknown) {
     return this.request<T>(path, { method: "PATCH", body });
   }

@@ -13,11 +13,23 @@ import {
 } from "drizzle-orm/pg-core";
 import type {
   ApiScope,
+  BreakingRisk,
+  ContextConfidence,
+  DependencyScope,
   DetectionState,
+  EffortEstimate,
+  ExposureLevel,
   FindingStatus,
+  LifecycleBucket,
   LinkState,
+  PriorityLane,
+  ReachabilityState,
+  RemediationAction,
+  RemediationStatus,
   RunStatus,
   Severity,
+  TargetCriticality,
+  TargetEnvironment,
   TargetKind,
   VerificationStatus,
 } from "@secure-hub/contracts";
@@ -52,6 +64,9 @@ export const targets = pgTable(
     kind: text("kind").$type<TargetKind>().notNull().default("other"),
     externalRef: text("external_ref"),
     description: text("description"),
+    criticality: text("criticality").$type<TargetCriticality>().notNull().default("unknown"),
+    owner: text("owner"),
+    environment: text("environment").$type<TargetEnvironment>().notNull().default("unknown"),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
     updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
   },
@@ -115,6 +130,7 @@ export const runs = pgTable(
     scope: jsonb("scope").$type<string[]>(),
     summary: jsonb("summary").$type<JsonRecord>(),
     metadata: jsonb("metadata").$type<JsonRecord>(),
+    coverage: jsonb("coverage").$type<JsonRecord>(),
     error: text("error"),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   },
@@ -137,6 +153,8 @@ export const findings = pgTable(
       .references(() => campaigns.id, { onDelete: "restrict" }),
     tool: text("tool").notNull(),
     identityHash: text("identity_hash").notNull(),
+    identityVersion: integer("identity_version").notNull().default(1),
+    vulnerabilityId: uuid("vulnerability_id").notNull(),
     sourceFingerprint: text("source_fingerprint"),
     sourceId: text("source_id"),
     title: text("title").notNull(),
@@ -146,6 +164,9 @@ export const findings = pgTable(
     impact: text("impact"),
     category: text("category"),
     cwe: text("cwe").array().$type<string[]>().notNull().default([]),
+    advisoryIds: text("advisory_ids").array().$type<string[]>().notNull().default([]),
+    ruleId: text("rule_id"),
+    fix: jsonb("fix").$type<JsonRecord>(),
     severity: text("severity").$type<Severity>().notNull().default("info"),
     confidence: text("confidence"),
     status: text("status").$type<FindingStatus>().notNull().default("open"),
@@ -154,6 +175,9 @@ export const findings = pgTable(
     verificationSource: text("verification_source").$type<"ingest" | "hub">().notNull().default("ingest"),
     detectionState: text("detection_state").$type<DetectionState>().notNull().default("detected"),
     notDetectedSince: timestamp("not_detected_since", { withTimezone: true }),
+    riskAcceptedUntil: timestamp("risk_accepted_until", { withTimezone: true }),
+    riskAcceptedReason: text("risk_accepted_reason"),
+    riskAcceptedBy: text("risk_accepted_by"),
     firstSeenRunId: uuid("first_seen_run_id").references(() => runs.id, { onDelete: "set null" }),
     lastSeenRunId: uuid("last_seen_run_id").references(() => runs.id, { onDelete: "set null" }),
     lastSeenAt: timestamp("last_seen_at", { withTimezone: true }),
@@ -176,6 +200,63 @@ export const findings = pgTable(
     index("findings_verification_idx").on(table.verificationStatus),
     index("findings_tool_idx").on(table.tool),
     index("findings_last_seen_idx").on(table.lastSeenAt),
+  ],
+);
+
+export const vulnerabilities = pgTable(
+  "vulnerabilities",
+  {
+    id: uuid("id").primaryKey(),
+    targetId: uuid("target_id")
+      .notNull()
+      .references(() => targets.id, { onDelete: "cascade" }),
+    campaignId: uuid("campaign_id")
+      .notNull()
+      .references(() => campaigns.id, { onDelete: "restrict" }),
+    identityHash: text("identity_hash").notNull(),
+    identityVersion: integer("identity_version").notNull().default(1),
+    title: text("title").notNull(),
+    summary: text("summary"),
+    primaryCwe: text("primary_cwe"),
+    cwe: text("cwe").array().$type<string[]>().notNull().default([]),
+    location: jsonb("location").$type<JsonRecord>(),
+    subjectKey: text("subject_key"),
+    mergedIntoId: uuid("merged_into_id"),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    uniqueIndex("vulnerabilities_identity_idx").on(table.targetId, table.campaignId, table.identityHash),
+    index("vulnerabilities_scope_idx").on(table.targetId, table.campaignId),
+    index("vulnerabilities_cwe_idx").on(table.primaryCwe),
+    index("vulnerabilities_merged_idx").on(table.mergedIntoId),
+  ],
+);
+
+export const decisionPackets = pgTable(
+  "decision_packets",
+  {
+    vulnerabilityId: uuid("vulnerability_id")
+      .primaryKey()
+      .references(() => vulnerabilities.id, { onDelete: "cascade" }),
+    policyId: text("policy_id").notNull(),
+    policyVersion: integer("policy_version").notNull(),
+    lane: text("lane").$type<PriorityLane>().notNull(),
+    rankScore: doublePrecision("rank_score").notNull().default(0),
+    matchedRule: text("matched_rule").notNull(),
+    factors: jsonb("factors").$type<JsonRecord>().notNull(),
+    lifecycle: text("lifecycle").$type<LifecycleBucket>().notNull(),
+    confidence: text("confidence").$type<ContextConfidence>().notNull(),
+    owner: text("owner"),
+    dueAt: timestamp("due_at", { withTimezone: true }),
+    recommendedAction: jsonb("recommended_action").$type<JsonRecord>().notNull(),
+    explanation: jsonb("explanation").$type<string[]>().notNull().default([]),
+    computedAt: timestamp("computed_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    index("decision_packets_lane_idx").on(table.lane, table.rankScore),
+    index("decision_packets_owner_idx").on(table.owner),
+    index("decision_packets_due_idx").on(table.dueAt),
   ],
 );
 
@@ -234,6 +315,9 @@ export const findingVerifications = pgTable(
     method: text("method").notNull(),
     note: text("note"),
     evidence: jsonb("evidence").$type<JsonRecord>(),
+    coverageOk: boolean("coverage_ok"),
+    force: boolean("force").notNull().default(false),
+    reason: text("reason"),
     actorType: text("actor_type").$type<"user" | "token" | "system">().notNull(),
     actorId: text("actor_id"),
     actorLabel: text("actor_label"),
@@ -265,6 +349,223 @@ export const findingLinks = pgTable(
     index("links_a_idx").on(table.findingAId),
     index("links_b_idx").on(table.findingBId),
   ],
+);
+
+export const intelIndicators = pgTable(
+  "intel_indicators",
+  {
+    identifierType: text("identifier_type").$type<"cve" | "ghsa" | "osv" | "other">().notNull(),
+    identifier: text("identifier").notNull(),
+    source: text("source").$type<"kev" | "epss" | "osv" | "nvd" | "other">().notNull(),
+    data: jsonb("data").$type<JsonRecord>().notNull(),
+    asOfDate: text("as_of_date"),
+    fetchedAt: timestamp("fetched_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    primaryKey({ columns: [table.identifierType, table.identifier, table.source] }),
+    index("intel_indicators_identifier_idx").on(table.identifier),
+  ],
+);
+
+export const intelSyncs = pgTable("intel_syncs", {
+  source: text("source").primaryKey(),
+  lastSuccessAt: timestamp("last_success_at", { withTimezone: true }).notNull(),
+  asOfDate: text("as_of_date"),
+  recordCount: integer("record_count").notNull().default(0),
+  lastError: text("last_error"),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
+export const vulnerabilityAliases = pgTable(
+  "vulnerability_aliases",
+  {
+    id: uuid("id").primaryKey(),
+    vulnerabilityId: uuid("vulnerability_id")
+      .notNull()
+      .references(() => vulnerabilities.id, { onDelete: "cascade" }),
+    targetId: uuid("target_id")
+      .notNull()
+      .references(() => targets.id, { onDelete: "cascade" }),
+    campaignId: uuid("campaign_id")
+      .notNull()
+      .references(() => campaigns.id, { onDelete: "restrict" }),
+    tool: text("tool").notNull(),
+    aliasKey: text("alias_key").notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    uniqueIndex("vulnerability_aliases_key_idx").on(table.targetId, table.campaignId, table.tool, table.aliasKey),
+    index("vulnerability_aliases_vuln_idx").on(table.vulnerabilityId),
+  ],
+);
+
+export const vulnerabilityEvents = pgTable(
+  "vulnerability_events",
+  {
+    id: uuid("id").primaryKey(),
+    vulnerabilityId: uuid("vulnerability_id")
+      .notNull()
+      .references(() => vulnerabilities.id, { onDelete: "cascade" }),
+    kind: text("kind").notNull(),
+    actorType: text("actor_type").$type<"user" | "token" | "system">().notNull(),
+    actorId: text("actor_id"),
+    actorLabel: text("actor_label"),
+    note: text("note"),
+    metadata: jsonb("metadata").$type<JsonRecord>(),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [index("vulnerability_events_vuln_idx").on(table.vulnerabilityId, table.createdAt)],
+);
+
+export const runCoverage = pgTable(
+  "run_coverage",
+  {
+    runId: uuid("run_id")
+      .notNull()
+      .references(() => runs.id, { onDelete: "cascade" }),
+    subjectKind: text("subject_kind").notNull(),
+    subjectKey: text("subject_key").notNull(),
+    matchMode: text("match_mode").$type<"exact" | "prefix">().notNull().default("exact"),
+    source: text("source").$type<"declared" | "inferred" | "unknown">().notNull().default("declared"),
+    label: text("label"),
+    metadata: jsonb("metadata").$type<JsonRecord>(),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    primaryKey({ columns: [table.runId, table.subjectKind, table.subjectKey, table.matchMode] }),
+    index("run_coverage_subject_idx").on(table.subjectKind, table.subjectKey),
+  ],
+);
+
+export const vulnerabilityContext = pgTable("vulnerability_context", {
+  vulnerabilityId: uuid("vulnerability_id")
+    .primaryKey()
+    .references(() => vulnerabilities.id, { onDelete: "cascade" }),
+  exposure: text("exposure").$type<ExposureLevel>().notNull().default("unknown"),
+  environment: text("environment").$type<TargetEnvironment>(),
+  reachability: text("reachability").$type<ReachabilityState>().notNull().default("unknown"),
+  dependencyScope: text("dependency_scope").$type<DependencyScope>().notNull().default("unknown"),
+  method: text("method").$type<"manual" | "import" | "lockfile" | "call_graph" | "runtime_agent" | "tool" | "other">().notNull().default("manual"),
+  source: text("source").notNull().default("manual"),
+  confidence: text("confidence").$type<ContextConfidence>().notNull().default("unknown"),
+  coverage: jsonb("coverage").$type<JsonRecord>(),
+  note: text("note"),
+  updatedByType: text("updated_by_type"),
+  updatedById: text("updated_by_id"),
+  updatedByLabel: text("updated_by_label"),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
+export const remediationPlans = pgTable(
+  "remediation_plans",
+  {
+    id: uuid("id").primaryKey(),
+    vulnerabilityId: uuid("vulnerability_id")
+      .notNull()
+      .references(() => vulnerabilities.id, { onDelete: "cascade" }),
+    findingId: uuid("finding_id").references(() => findings.id, { onDelete: "set null" }),
+    targetId: uuid("target_id")
+      .notNull()
+      .references(() => targets.id, { onDelete: "cascade" }),
+    actionType: text("action_type").$type<RemediationAction>().notNull(),
+    status: text("status").$type<RemediationStatus>().notNull().default("proposed"),
+    summary: text("summary").notNull(),
+    action: jsonb("action").$type<JsonRecord>().notNull(),
+    validation: jsonb("validation").$type<JsonRecord>(),
+    rollback: jsonb("rollback").$type<JsonRecord>(),
+    estimatedEffort: text("estimated_effort").$type<EffortEstimate>().notNull().default("unknown"),
+    breakingRisk: text("breaking_risk").$type<BreakingRisk>().notNull().default("unknown"),
+    owner: text("owner"),
+    actualEffortMinutes: integer("actual_effort_minutes"),
+    createdByType: text("created_by_type"),
+    createdById: text("created_by_id"),
+    createdByLabel: text("created_by_label"),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    index("remediation_plans_vuln_idx").on(table.vulnerabilityId),
+    index("remediation_plans_status_idx").on(table.status),
+  ],
+);
+
+export const feedbackEvents = pgTable(
+  "feedback_events",
+  {
+    id: uuid("id").primaryKey(),
+    vulnerabilityId: uuid("vulnerability_id").references(() => vulnerabilities.id, { onDelete: "set null" }),
+    findingId: uuid("finding_id").references(() => findings.id, { onDelete: "set null" }),
+    kind: text("kind").notNull(),
+    actorType: text("actor_type").$type<"user" | "token" | "system">().notNull(),
+    actorId: text("actor_id"),
+    actorLabel: text("actor_label"),
+    payload: jsonb("payload").$type<JsonRecord>().notNull().default({}),
+    dedupeKey: text("dedupe_key").unique(),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    index("feedback_vuln_idx").on(table.vulnerabilityId, table.createdAt),
+    index("feedback_finding_idx").on(table.findingId),
+    index("feedback_kind_idx").on(table.kind, table.createdAt),
+  ],
+);
+
+export const decisionPacketHistory = pgTable(
+  "decision_packet_history",
+  {
+    id: uuid("id").primaryKey(),
+    vulnerabilityId: uuid("vulnerability_id")
+      .notNull()
+      .references(() => vulnerabilities.id, { onDelete: "cascade" }),
+    policyId: text("policy_id").notNull(),
+    policyVersion: integer("policy_version").notNull(),
+    lane: text("lane").notNull(),
+    rankScore: doublePrecision("rank_score").notNull(),
+    factors: jsonb("factors").$type<JsonRecord>().notNull(),
+    lifecycle: text("lifecycle").notNull(),
+    confidence: text("confidence").notNull(),
+    computedAt: timestamp("computed_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    index("packet_history_vuln_idx").on(table.vulnerabilityId, table.computedAt),
+    index("packet_history_policy_idx").on(table.policyVersion, table.computedAt),
+  ],
+);
+
+export const rootCauseClusters = pgTable(
+  "root_cause_clusters",
+  {
+    id: uuid("id").primaryKey(),
+    targetId: uuid("target_id")
+      .notNull()
+      .references(() => targets.id, { onDelete: "cascade" }),
+    campaignId: uuid("campaign_id")
+      .notNull()
+      .references(() => campaigns.id, { onDelete: "restrict" }),
+    title: text("title").notNull(),
+    weaknessCwe: text("weakness_cwe"),
+    owner: text("owner"),
+    createdByType: text("created_by_type"),
+    createdById: text("created_by_id"),
+    createdByLabel: text("created_by_label"),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [index("root_cause_clusters_scope_idx").on(table.targetId, table.campaignId)],
+);
+
+export const rootCauseClusterVulnerabilities = pgTable(
+  "root_cause_cluster_vulnerabilities",
+  {
+    clusterId: uuid("cluster_id")
+      .notNull()
+      .references(() => rootCauseClusters.id, { onDelete: "cascade" }),
+    vulnerabilityId: uuid("vulnerability_id")
+      .notNull()
+      .references(() => vulnerabilities.id, { onDelete: "cascade" }),
+    addedAt: timestamp("added_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [primaryKey({ columns: [table.clusterId, table.vulnerabilityId] })],
 );
 
 export const appSettings = pgTable("app_settings", {

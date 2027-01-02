@@ -86,14 +86,50 @@ For input formats and adapter behavior, see [Supported sources](supported.md).
 ### Query and update findings
 
 ```bash
+secure-hub queue --campaign main
+secure-hub vulns show <vulnerability-id> --json
 secure-hub findings list --campaign main --status open --severity high
 secure-hub findings show <id> --json
 secure-hub findings status <id> in_progress --note "starting remediation"
-secure-hub findings verify <id> --result verified --method rerun --note "audit clean at HEAD"
+secure-hub findings status <id> risk_accepted --until 2027-06-01 --reason "mitigated by WAF"
+secure-hub findings verify <id> --result verified --method rerun --run-id <run-id> --note "covered rerun clean"
+secure-hub findings verify <id> --result verified --method manual --note "manually checked"
 secure-hub findings note <id> "deployed to staging"
 secure-hub prompt <id> --task remediate
 secure-hub prompt <id> --task verify
 ```
+
+### Prioritization, context, plans, and calibration
+
+```bash
+secure-hub queue --campaign main --lane act_now --owner platform --json
+secure-hub vulns show <vulnerability-id> --json
+secure-hub vulns merge <vulnerability-id> <other-vulnerability-id> --note "same defect"
+secure-hub vulns split <vulnerability-id> <finding-id> --note "distinct issue"
+secure-hub context set <vulnerability-id> --exposure internet --reachability reachable \
+  --method manual --source "appsec review" --confidence medium --note "public endpoint"
+secure-hub context import context.json
+secure-hub plan draft <vulnerability-id>
+secure-hub plan list <vulnerability-id>
+secure-hub plan update <plan-id> --status completed --effort-minutes 30 --owner platform
+secure-hub policy show
+secure-hub policy set policy.json
+secure-hub clusters list --target acme-billing-api
+secure-hub clusters add "SQL injection root cause" --target acme-billing-api --cwe CWE-89 --vuln <id...>
+secure-hub clusters plans <cluster-id>
+secure-hub metrics --campaign main --json
+```
+
+`findings status` requires `--until` and `--reason` when setting `risk_accepted`. Expired risk
+acceptances are reopened by `npm run decisions:sweep`. `findings verify` accepts `--run-id`,
+`--force`, and `--reason` for the coverage gate; manual verification requires a note or reason.
+`queue` shows lanes, scores, owner, due date, action, and vulnerability id; `--json` includes full
+decision packets and factor facts. `vulns show` prints the rationale and factor sources/as-of
+dates. `context set/import` records exposure/reachability/dependency scope with method, source,
+confidence, and audit; unknown stays unknown. `plan` manages structured remediation plans
+(action/validation/rollback/effort). `policy` validates and versions a replacement decision policy
+and recomputes all packets. `clusters` groups shared root causes and batch-drafts plans. `metrics`
+prints program effectiveness and caveats.
 
 `findings list` filters:
 
@@ -116,7 +152,9 @@ secure-hub prompt <id> --task verify
 
 `findings status` accepts one of `open`, `confirmed`, `in_progress`, `fixed`, `resolved`,
 `false_positive`, `risk_accepted`, `duplicate`, or `ignored`. `findings verify` accepts
-`--result verified|failed|blocked` and `--method rerun|artex_retest|manual|other`.
+`--result verified|failed|blocked`, `--method rerun|artex_retest|manual|other`, `--run-id <id>`,
+and `--force --reason <text>` for explicit coverage overrides. Rerun/artex_retest `verified`
+results require a run whose coverage includes the subject (or a forced reason).
 
 ### Manage targets, campaigns, and labels
 
@@ -147,18 +185,35 @@ All catalog commands accept `--json` for machine-readable output.
 
 Sign in with the operator account seeded from `ADMIN_EMAIL` and `ADMIN_PASSWORD`.
 
-- **Findings** — stat cards, severity chips, search, status, verification, tool, target, label,
-  and detection filters, sorting, and group views by target and label.
+- **Getting started** — plain-language problem framing, the finding/vulnerability/decision/verification
+  mental model, queue anatomy and lane guide, manual vs agent workflow, a first-15-minutes checklist,
+  and a glossary for newcomers to security tooling.
+- **Findings** — default **Priority queue** view grouped by lane (`act_now`, `fix_now`, `verify`,
+  `validate`, `plan`, `monitor`, `accept`) with lane counts, owner, due date, recommended action,
+  KEV/EPSS/confidence signals, rationale, and vulnerability links; **All findings** view keeps
+  severity stat cards, filters, sorting, and group views by target and label.
+- **Vulnerability detail** — decision panel (lane, score, matched rule, policy version, rationale,
+  factor table with bucket/source/as-of), member findings, exposure/reachability context editor,
+  remediation plan drafts and updates, root-cause cluster panel, merge/split actions, and audit
+  events. Finding detail links to the vulnerability decision and shows a compact decision card.
 - **Finding detail** — evidence, attack path, reproduction, remediation, severity rationale,
   activity timeline, run history, verification history, probable duplicate links,
-  status and verification controls, and copy-prompt buttons.
+  status and verification controls (including run id / forced coverage override and risk
+  acceptance expiry/reason), and copy-prompt buttons.
 - **Targets** — labels, per-campaign counts, recent runs, findings, and the **Import findings**
   card. The card accepts `findings.json`, SARIF, ARTEX, Aikido, or Trivy JSON, plus associated
   report, SARIF, baseline, and coverage files.
 - **Campaigns** — campaign catalog and counts.
-- **Runs** — ingestion history and run detail, including uploaded artifacts with download links.
+- **Runs** — ingestion history and run detail, including uploaded artifacts with download links and
+  declared/inferred coverage subjects.
+- **Targets** — criticality, environment, and owner context fields alongside labels, counts, runs,
+  and import.
 - **Labels** — label catalog and target and finding counts.
-- **Settings** — API tokens, ARTEX base URL, and command examples.
+- **Metrics** — active vulnerabilities, verified-fix rate, false-closure rate, reopen rate, merge
+  precision, owner/action/enrichment coverage, KEV/exposed MTTR, risk-weighted resolved and
+  risk-reduced per effort hour, with definitions and caveats.
+- **Settings** — API tokens, ARTEX base URL, decision policy JSON editor (validated, versioned,
+  triggers recompute), intel sync status, and command examples.
 
 ## REST API
 
@@ -175,17 +230,30 @@ an operator session cookie.
 | POST | `/targets/:slug/import` | `ingest` | Upload findings and associated artifacts |
 | GET | `/schema/ingest` | public | JSON Schema for the canonical envelope |
 | GET | `/health` | public | Liveness and database check |
+| GET | `/queue` | `read` | Prioritized vulnerability queue with decision packets |
+| GET | `/vulnerabilities/:id` | `read` | Vulnerability detail, members, packet, events, context, plans, clusters |
+| POST | `/vulnerabilities/:id/merge` | `write` | Audited merge of another vulnerability |
+| POST | `/vulnerabilities/:id/split` | `write` | Audited split of selected findings into a new vulnerability |
+| GET, PUT | `/vulnerabilities/:id/context` | `read`, `write` | Read or set exposure/reachability context |
+| GET, POST | `/vulnerabilities/:id/remediation-plans` | `read`, `write` | List or draft/create remediation plans |
+| GET, PATCH | `/remediation-plans/:id` | `read`, `write` | Read or update a remediation plan |
+| GET, PUT | `/policy` | `read`, `write` | Read or replace/version decision policy (recomputes packets) |
+| GET | `/metrics` | `read` | Program effectiveness metrics with definitions/caveats |
+| GET, POST | `/clusters` | `read`, `write` | List clusters/suggestions or create a cluster |
+| GET, PATCH, DELETE | `/clusters/:id` | `read`, `write` | Read, update, or delete a cluster |
+| POST, DELETE | `/clusters/:id/vulnerabilities` | `write` | Add/remove cluster members |
+| POST | `/clusters/:id/plans` | `write` | Batch-draft remediation plans for cluster members |
 | GET | `/findings` | `read` | List and filter findings |
 | GET | `/findings/stats` | `read` | Stat-card counts |
 | GET | `/findings/export?format=json\|csv` | `read` | Export filtered findings |
 | GET | `/findings/:id` | `read` | Finding detail and agent context |
-| PATCH | `/findings/:id` | `write` | Change status, verification, or add a note |
-| POST | `/findings/:id/verification` | `write` | Record a verification result |
+| PATCH | `/findings/:id` | `write` | Change status, verification, note, or risk acceptance details |
+| POST | `/findings/:id/verification` | `write` | Record verification (accepts `run_id`, `force`, `reason`; coverage gate) |
 | POST | `/findings/:id/notes` | `write` | Add a timeline note |
 | GET | `/findings/:id/prompt?task=remediate\|verify` | `read` | Agent prompt as plain text |
 | POST | `/findings/:id/links/:linkId/decision` | `write` | Accept or dismiss a duplicate link |
 | GET | `/runs` | `read` | Ingestion history |
-| GET | `/runs/:id` | `read` | Run detail |
+| GET | `/runs/:id` | `read` | Run detail including coverage subjects |
 | GET | `/runs/:id/artifacts/:artifactId` | `read` | Download an uploaded run artifact |
 | GET, POST | `/targets` | `read`, `write` | List or create targets |
 | GET, PATCH | `/targets/:slug` | `read`, `write` | Get or update a target |

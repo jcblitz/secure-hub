@@ -50,7 +50,7 @@ export function verificationPlan(finding: FindingDetail): string {
 
 export function acceptanceCriteria(finding: FindingDetail): string {
   const fingerprint = finding.sourceFingerprint ?? finding.sourceId ?? finding.identityHash;
-  return `A complete run of ${finding.tool} on target ${targetLabel(finding)} in campaign ${finding.campaign.slug} no longer detects the finding (fingerprint "${fingerprint}"), and the recorded verification is reported through secure-hub.`;
+  return `Ingest a complete rerun of ${finding.tool} on target ${targetLabel(finding)} in campaign ${finding.campaign.slug} that declares or establishes coverage of the finding subject, confirm fingerprint "${fingerprint}" is no longer detected, and record verification with the run id (secure-hub findings verify ${finding.id} --result verified --run-id <run-id> ...).`;
 }
 
 function cliReadCommand(finding: FindingDetail): string {
@@ -132,6 +132,22 @@ export function buildAgentPrompt(finding: FindingDetail, task: PromptTask): stri
         parts.push(``, `**${file}**`, "```", clip(code, 3000), "```");
       }
     }
+    const plans = finding.remediation_plans ?? [];
+    if (plans.length) {
+      parts.push(``, `## Remediation plans`, ``);
+      for (const plan of plans.slice(0, 5)) {
+        parts.push(
+          `### ${plan.action_type} plan (${plan.status})`,
+          ``,
+          `Summary: ${clip(plan.summary, 1200)}`,
+          ``,
+          "```json",
+          clip(JSON.stringify({ action: plan.action, validation: plan.validation, rollback: plan.rollback }, null, 2), 3000),
+          "```",
+          ``,
+        );
+      }
+    }
 
     const execution = (finding.execution ?? {}) as Record<string, unknown>;
     if (execution.observed_result || execution.instructions) {
@@ -181,19 +197,31 @@ export function buildAgentPrompt(finding: FindingDetail, task: PromptTask): stri
       `## Required workflow`,
       ``,
       `1. Reproduce the original issue or inspect the evidence first. If you cannot reproduce the pre-fix behavior, say so before concluding.`,
-      `2. Re-run the tool-specific check described above against the fixed build.`,
-      `3. Record the result:`,
+      `2. Re-run the tool-specific check described above against the fixed build and ingest the rerun report as a normal run for target ${targetLabel(finding)} / campaign ${finding.campaign.slug} (declare coverage with the ingest envelope when the format does not record scope).`,
+      `3. Record the result using the rerun run id:`,
       ``,
-      `   Verified fixed:`,
+      `   Verified fixed (preferred, coverage-checked):`,
       ``,
       `   \`\`\``,
-      `   secure-hub findings verify ${finding.id} --result verified --method rerun --note "what you ran and what you observed"`,
+      `   secure-hub findings verify ${finding.id} --result verified --method rerun --run-id <run-id> --note "what you ran and what you observed"`,
+      `   \`\`\``,
+      ``,
+      `   If the run does not cover the subject, verification is refused (409 coverage_insufficient). Only override with explicit justification:`,
+      ``,
+      `   \`\`\``,
+      `   secure-hub findings verify ${finding.id} --result verified --method rerun --run-id <run-id> --force --reason "why coverage is established another way" --note "evidence"`,
+      `   \`\`\``,
+      ``,
+      `   Manual verification is allowed with a note but is recorded as not coverage-backed:`,
+      ``,
+      `   \`\`\``,
+      `   secure-hub findings verify ${finding.id} --result verified --method manual --note "evidence checked manually"`,
       `   \`\`\``,
       ``,
       `   Still reproducible:`,
       ``,
       `   \`\`\``,
-      `   secure-hub findings verify ${finding.id} --result failed --method rerun --note "what you ran and what you observed"`,
+      `   secure-hub findings verify ${finding.id} --result failed --method rerun --run-id <run-id> --note "what you ran and what you observed"`,
       `   \`\`\``,
       ``,
       `   Cannot verify (missing access/environment):`,
@@ -226,7 +254,11 @@ export function agentContext(finding: FindingDetail) {
     evidence: finding.evidence,
     execution: finding.execution,
     remediation: finding.remediation,
+    remediation_plans: finding.remediation_plans,
+    context: finding.context,
     conditions: finding.conditions,
+    vulnerability_id: finding.vulnerability?.id ?? null,
+    decision: finding.decision,
     verification_plan: verificationPlan(finding),
     acceptance_criteria: acceptanceCriteria(finding),
     prompt_urls: {

@@ -2,11 +2,18 @@ import type { CanonicalFindingInput } from "../schemas";
 import { normalizeSeverity, type FindingStatus, type VerificationStatus } from "../enums";
 import type { AdapterOptions, AdapterResult, ToolAdapter } from "./types";
 import { asArray, asRecord, dedupeFindings, numberValue, str } from "./common";
+import { normalizeAdvisoryIds, normalizeCweIds } from "../weakness";
 
 interface SixPhaseSeverity {
   likelihood?: { score?: string; reason?: string };
   impact?: { score?: string; reason?: string };
   overall_severity?: string;
+}
+
+function strListFrom(value: unknown): string[] {
+  if (typeof value === "string") return value.split(/[\s,]+/).filter(Boolean);
+  if (Array.isArray(value)) return value.filter((entry): entry is string => typeof entry === "string");
+  return [];
 }
 
 function verdictMapping(verdict: string): {
@@ -57,6 +64,9 @@ export function parseSixPhase(data: unknown, options: AdapterOptions = {}): Adap
       root_cause: str(item.root_cause) ?? str(item.claimed_root_cause),
       intended_behavior: str(item.intended_behavior),
       category: undefined,
+      cwe: normalizeCweIds(strListFrom(item.cwe)),
+      advisory_ids: normalizeAdvisoryIds(strListFrom(item.advisory_ids ?? item.cve_ids ?? item.cve)),
+      rule_id: str(item.rule_id) ?? str(item.fingerprint),
       severity: normalizeSeverity(severity.overall_severity),
       confidence: str(asRecord(item.confidence)?.score),
       status_hint: mapping.status,

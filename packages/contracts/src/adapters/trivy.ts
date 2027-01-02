@@ -1,6 +1,7 @@
 import type { CanonicalFindingInput } from "../schemas";
 import { normalizeSeverity } from "../enums";
 import { normalizePath, normalizeText } from "../identity";
+import { normalizeAdvisoryIds, normalizeCweIds } from "../weakness";
 import type { AdapterOptions, AdapterResult, ToolAdapter } from "./types";
 import { asArray, asRecord, dedupeFindings, numberValue, str, strList } from "./common";
 
@@ -111,7 +112,16 @@ function vulnerabilityFinding(
     title: str(item.Title) ?? `${vulnerabilityId} in ${pkgName}`,
     description: str(item.Description) ?? "",
     category: "vulnerability",
-    cwe: strList(item.CweIDs),
+    cwe: normalizeCweIds(strList(item.CweIDs)),
+    advisory_ids: normalizeAdvisoryIds([vulnerabilityId]),
+    rule_id: vulnerabilityId,
+    fix: defined({
+      available: Boolean(fixed),
+      versions: fixed ? [fixed] : undefined,
+      package: pkgName,
+      purl: str(pkgIdentifier.PURL),
+      notes: fixed ? undefined : "No fixed version reported",
+    }),
     severity: normalizeSeverity(str(item.Severity)),
     status_hint: "open",
     verification_hint: "not_assessed",
@@ -209,6 +219,7 @@ function misconfigurationFinding(
       title,
       description: str(item.Description) ?? str(item.Message) ?? "",
       category: id ?? avdId ?? "misconfiguration",
+      rule_id: avdId ?? id,
       severity: normalizeSeverity(str(item.Severity)),
       status_hint: normalizedStatus === "exception" ? "ignored" : "open",
       verification_hint: "not_assessed",
@@ -291,6 +302,7 @@ function secretFinding(
     title,
     description,
     category: category ?? ruleId ?? "secret",
+    rule_id: ruleId,
     severity: normalizeSeverity(str(item.Severity)),
     status_hint: "open",
     verification_hint: "not_assessed",

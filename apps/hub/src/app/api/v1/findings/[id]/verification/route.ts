@@ -14,6 +14,9 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
       method: input.method,
       note: input.note,
       evidence: input.evidence,
+      runId: input.run_id,
+      force: input.force,
+      reason: input.reason,
     });
     return Response.json({ ...detail, agent: agentContext(detail) });
   } catch (error) {

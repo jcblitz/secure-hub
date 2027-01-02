@@ -3,6 +3,8 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
+  BarChart3,
+  BookOpen,
   Crosshair,
   GitBranch,
   History,
@@ -14,15 +16,20 @@ import {
 import { clsx } from "clsx";
 
 const NAV = [
+  { href: "/getting-started", label: "Getting started", icon: BookOpen },
   { href: "/findings", label: "Findings", icon: ListChecks },
   { href: "/targets", label: "Targets", icon: Crosshair },
   { href: "/campaigns", label: "Campaigns", icon: GitBranch },
   { href: "/runs", label: "Runs", icon: History },
   { href: "/labels", label: "Labels", icon: Tags },
+  { href: "/metrics", label: "Metrics", icon: BarChart3 },
   { href: "/settings", label: "Settings", icon: Settings },
 ];
 
 function isActive(pathname: string, href: string): boolean {
+  if (href === "/findings" && (pathname.startsWith("/vulnerabilities") || pathname.startsWith("/clusters"))) {
+    return true;
+  }
   return pathname === href || pathname.startsWith(`${href}/`);
 }
 

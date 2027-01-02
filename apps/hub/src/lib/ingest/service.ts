@@ -11,10 +11,12 @@ import {
   type FindingStatus,
   type IngestEnvelope,
   type VerificationStatus,
+  IDENTITY_VERSION,
 } from "@secure-hub/contracts";
 import { getDb } from "@/db/client";
 import {
   campaigns,
+  feedbackEvents,
   findingEvents,
   findingLinks,
   findingOccurrences,
@@ -25,8 +27,15 @@ import {
   targets,
   type JsonRecord,
 } from "@/db/schema";
+import { buildFeedbackRow } from "@/lib/feedback/service";
 import type { Actor } from "@/lib/auth/api";
 import { ApiError } from "@/lib/http";
+import {
+  normalizedFindingColumns,
+  resolveVulnerabilityForFinding,
+} from "@/lib/vulnerabilities/service";
+import { recomputeVulnerabilities } from "@/lib/decisions/packets";
+import { storeRunCoverage } from "@/lib/coverage/service";
 
 type Tx = PgTransaction<NodePgQueryResultHKT, typeof import("@/db/schema"), ExtractTablesWithRelations<typeof import("@/db/schema")>>;
 
@@ -73,6 +82,9 @@ async function resolveTarget(tx: Tx, envelope: IngestEnvelope) {
         kind: envelope.target.kind ?? "other",
         externalRef: envelope.target.external_ref,
         description: envelope.target.description,
+        criticality: envelope.target.criticality ?? "unknown",
+        owner: envelope.target.owner ?? null,
+        environment: envelope.target.environment ?? "unknown",
       })
       .returning();
     target = inserted[0]!;
@@ -270,7 +282,8 @@ function adoptVerification(
 
 export async function ingestEnvelope(envelope: IngestEnvelope, actor: Actor): Promise<IngestResult> {
   const db = getDb();
-  return db.transaction(async (tx) => {
+  const touchedVulnerabilities = new Set<string>();
+  const result = await db.transaction(async (tx) => {
     const target = await resolveTarget(tx, envelope);
     const campaign = await resolveCampaign(tx, envelope);
 
@@ -327,6 +340,12 @@ export async function ingestEnvelope(envelope: IngestEnvelope, actor: Actor): Pr
       });
     }
 
+    await storeRunCoverage(tx, runId, {
+      coverage: envelope.run.coverage,
+      scope: envelope.run.scope,
+      tool: envelope.tool,
+    });
+
     const explicitNotDetected = new Set(envelope.not_detected_fingerprints ?? []);
     const counts: IngestCounts = {
       created: 0,
@@ -379,12 +398,25 @@ export async function ingestEnvelope(envelope: IngestEnvelope, actor: Actor): Pr
         const id = randomUUID();
         const status = finding.status_hint ?? "open";
         const verification = finding.verification_hint ?? "not_assessed";
+        const normalized = normalizedFindingColumns(finding);
+        const vulnerabilityId = await resolveVulnerabilityForFinding(tx, {
+          targetId: target.id,
+          campaignId: campaign.id,
+          tool: envelope.tool,
+          identityHash,
+          aliasKey: finding.source_fingerprint ?? finding.source_id ?? identityHash,
+          finding,
+          location,
+        });
+        touchedVulnerabilities.add(vulnerabilityId);
         await tx.insert(findings).values({
           id,
           targetId: target.id,
           campaignId: campaign.id,
           tool: envelope.tool,
           identityHash,
+          identityVersion: IDENTITY_VERSION,
+          vulnerabilityId,
           sourceFingerprint: finding.source_fingerprint ?? finding.source_id ?? null,
           sourceId: finding.source_id ?? null,
           title: finding.title,
@@ -393,7 +425,10 @@ export async function ingestEnvelope(envelope: IngestEnvelope, actor: Actor): Pr
           intendedBehavior: finding.intended_behavior ?? null,
           impact: finding.impact ?? null,
           category: finding.category ?? null,
-          cwe: finding.cwe ?? [],
+          cwe: normalized.cwe,
+          advisoryIds: normalized.advisoryIds,
+          ruleId: normalized.ruleId,
+          fix: normalized.fix,
           severity: finding.severity,
           confidence: finding.confidence ?? null,
           status,
@@ -512,6 +547,19 @@ export async function ingestEnvelope(envelope: IngestEnvelope, actor: Actor): Pr
           note: "The source tool still reports this finding after it was marked fixed or verified.",
           metadata: { run_id: runId },
         });
+        await tx.insert(feedbackEvents).values(
+          buildFeedbackRow({
+            vulnerabilityId: existing.vulnerabilityId,
+            findingId: existing.id,
+            kind: "regression",
+            actor: { type: "system", label: "ingest-regression", scopes: ["ingest"] },
+            payload: {
+              run_id: runId,
+              tool: existing.tool,
+              rule_key: existing.ruleId ?? existing.category ?? "unknown",
+            },
+          }),
+        );
       }
 
       if (finalStatus !== existing.status) {
@@ -554,6 +602,8 @@ export async function ingestEnvelope(envelope: IngestEnvelope, actor: Actor): Pr
         existing.verificationStatus === finalVerification &&
         existing.detectionState === nextDetectionState;
 
+      touchedVulnerabilities.add(existing.vulnerabilityId);
+      const normalized = normalizedFindingColumns(finding);
       await tx
         .update(findings)
         .set({
@@ -565,7 +615,10 @@ export async function ingestEnvelope(envelope: IngestEnvelope, actor: Actor): Pr
           intendedBehavior: finding.intended_behavior ?? existing.intendedBehavior,
           impact: finding.impact ?? existing.impact,
           category: finding.category ?? existing.category,
-          cwe: finding.cwe?.length ? finding.cwe : existing.cwe,
+          cwe: normalized.cwe.length ? normalized.cwe : existing.cwe,
+          advisoryIds: normalized.advisoryIds.length ? normalized.advisoryIds : existing.advisoryIds,
+          ruleId: normalized.ruleId ?? existing.ruleId,
+          fix: normalized.fix ?? existing.fix,
           severity: finding.severity,
           confidence: finding.confidence ?? existing.confidence,
           status: finalStatus,
@@ -680,4 +733,8 @@ export async function ingestEnvelope(envelope: IngestEnvelope, actor: Actor): Pr
       counts,
     };
   });
+  if (touchedVulnerabilities.size) {
+    await recomputeVulnerabilities([...touchedVulnerabilities]);
+  }
+  return result;
 }

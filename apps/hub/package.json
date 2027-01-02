@@ -11,7 +11,13 @@
     "test:integration": "vitest run test/integration",
     "db:migrate": "node scripts/migrate.mjs",
     "db:seed": "tsx src/db/seed.ts",
-    "db:seed:demo": "tsx src/db/seed-demo.ts"
+    "db:seed:demo": "tsx src/db/seed-demo.ts",
+    "metrics:report": "tsx scripts/report-metrics.ts",
+    "intel:sync": "tsx scripts/sync-intel.ts",
+    "decisions:rebuild": "tsx scripts/rebuild-decisions.ts",
+    "decisions:sweep": "tsx scripts/sweep-acceptance.ts",
+    "feedback:backfill": "tsx scripts/backfill-feedback.ts",
+    "policy:evaluate": "tsx scripts/evaluate-policy.ts"
   },
   "dependencies": {
     "@secure-hub/contracts": "*",

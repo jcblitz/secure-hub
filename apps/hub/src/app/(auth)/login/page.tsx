@@ -25,28 +25,29 @@ export default async function LoginPage() {
         </div>
         <div className="relative max-w-lg">
           <h1 className="text-4xl font-semibold leading-tight tracking-tight">
-            One place for every finding, every fix, every campaign.
+            Decide what to fix first. Prove that it worked.
           </h1>
           <p className="mt-4 text-sm leading-6 text-white/70">
-            Ingest source audit and infrastructure pentest results, track remediation across
-            targets and labels, and hand agents a stable finding handle for fixing and verifying.
+            Turn findings from every scanner into one prioritized queue, with explainable
+            decisions, concrete remediation plans, and coverage-aware verification for people and
+            coding agents.
           </p>
           <div className="mt-8 grid grid-cols-2 gap-3 text-xs text-white/70">
             <div className="rounded-xl border border-white/10 bg-white/[0.04] p-3">
-              <div className="font-semibold text-white">Stateful ingestion</div>
-              Re-runs update findings and flag what disappeared.
+              <div className="font-semibold text-white">Priority queue</div>
+              Lanes, scores, owners, and rationale from a versioned policy.
             </div>
             <div className="rounded-xl border border-white/10 bg-white/[0.04] p-3">
-              <div className="font-semibold text-white">Campaign isolation</div>
-              Experimental scans never touch main.
+              <div className="font-semibold text-white">Cross-tool consolidation</div>
+              Deduplicate work while keeping every tool finding and raw occurrence.
             </div>
             <div className="rounded-xl border border-white/10 bg-white/[0.04] p-3">
-              <div className="font-semibold text-white">Agent ready</div>
-              REST, CLI and copy-paste remediation prompts.
+              <div className="font-semibold text-white">Remediation plans</div>
+              Concrete upgrades, patches, validation, and rollback for people and agents.
             </div>
             <div className="rounded-xl border border-white/10 bg-white/[0.04] p-3">
-              <div className="font-semibold text-white">Two-axis tracking</div>
-              Triage status plus independent fix verification.
+              <div className="font-semibold text-white">Coverage-aware verification</div>
+              Close work only when a covered run proves the fix.
             </div>
           </div>
         </div>

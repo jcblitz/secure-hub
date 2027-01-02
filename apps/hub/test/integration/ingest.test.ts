@@ -161,8 +161,8 @@ describe("ingest lifecycle", () => {
   it("reopens a verified finding when a later run still detects it", async () => {
     await recordVerification(betaId, actor, {
       result: "verified",
-      method: "rerun",
-      note: "fixed in the test build",
+      method: "manual",
+      note: "fixed in the test build (manually checked)",
     });
     let beta = await findingRow(betaId);
     expect(beta.status).toBe("fixed");
